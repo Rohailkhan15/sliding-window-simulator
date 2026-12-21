@@ -13,7 +13,7 @@ const ITEMS = [
 export function Legend() {
   return (
     <Panel title="Colour key">
-      <ul className="flex flex-col gap-1.5 text-sm text-slate-800">
+      <ul className="flex flex-col gap-1 text-sm text-slate-800">
         {ITEMS.map((i) => (
           <li key={i.label} className="flex items-center gap-2">
             <span className={`inline-block h-4 w-6 shrink-0 rounded border-2 ${i.swatch}`} />

@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import type { SimConfig, SimSnapshot } from '../engine/types'
 import { efficiency, utilisation } from '../engine/types'
 import { theoreticalUtilisation } from '../engine/analysis'
@@ -16,7 +17,16 @@ function Stat({ label, value, tone = 'plain', note }: { label: string; value: st
   return (
     <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 ring-1 ring-slate-200">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">{label}</div>
-      <div className={`font-mono text-xl font-bold tabular-nums ${TONE[tone]}`}>{value}</div>
+      {/* Keyed on the value: a figure that just changed nudges, so the audience sees which counter moved. */}
+      <motion.div
+        key={value}
+        initial={{ y: -5, opacity: 0.35 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.22 }}
+        className={`font-mono text-xl font-bold tabular-nums ${TONE[tone]}`}
+      >
+        {value}
+      </motion.div>
       {note && <div className="text-xs text-slate-500">{note}</div>}
     </div>
   )

@@ -1,5 +1,7 @@
+import { motion } from 'motion/react'
 import type { ReceiverSlot, SenderSlot, SimSnapshot } from '../engine/types'
 import { Panel } from '../ui/Panel'
+import { timerRemaining, TIMER_URGENT } from '../sim/frameTiming'
 
 /**
  * Cells are laid out with no gap so the window bracket can be positioned in
@@ -17,15 +19,38 @@ function Bracket({ from, size, total, label }: BracketProps) {
   const start = Math.min(from, total)
   const end = Math.min(from + size, total)
   if (end <= start) return null
+  // A slightly under-damped spring: the small overshoot is what makes the eye
+  // register "the window just slid". It always settles on the engine's value,
+  // so a paused frame still shows the exact window.
   return (
-    <div
-      className="pointer-events-none absolute -top-1 -bottom-1 rounded-lg border-[3px] border-violet-700 transition-[left,width] duration-300 ease-out"
-      style={{ left: `${(start / total) * 100}%`, width: `${((end - start) / total) * 100}%` }}
+    <motion.div
+      className="pointer-events-none absolute -top-1 -bottom-1 rounded-lg border-[3px] border-violet-700"
+      initial={false}
+      animate={{ left: `${(start / total) * 100}%`, width: `${((end - start) / total) * 100}%` }}
+      transition={{ type: 'spring', stiffness: 260, damping: 19, mass: 0.9 }}
     >
-      <span className="absolute -top-3 left-1 rounded bg-violet-700 px-1.5 text-xs font-bold leading-5 text-white">
+      <span className="absolute -top-3 left-1 rounded bg-violet-700 px-1.5 text-xs font-bold leading-5 whitespace-nowrap text-white">
         {label}
       </span>
-    </div>
+    </motion.div>
+  )
+}
+
+/**
+ * One slot. Remounting on a state change replays a short pop, so the cell that
+ * just changed catches the eye without the viewer scanning the whole row.
+ */
+function Cell({ className, changeKey, children }: { className: string; changeKey: string; children: number }) {
+  return (
+    <motion.div
+      key={changeKey}
+      initial={{ scale: 0.82 }}
+      animate={{ scale: 1 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+      className={`flex h-11 items-center justify-center rounded-md border-2 font-mono text-lg font-bold ${className}`}
+    >
+      {children}
+    </motion.div>
   )
 }
 
@@ -65,12 +90,10 @@ interface TimerBarProps {
 
 /** Error control made visible: the bar drains as the retransmission timer runs. */
 function TimerBar({ slot, clock, timeout }: TimerBarProps) {
-  if (slot.timerExpiry === null || slot.timerStart === null) return <div className="h-5" />
-  // A timer can be armed for a frame still queued behind others on the link;
-  // it holds full until that frame actually leaves.
-  const remaining = Math.max(0, slot.timerExpiry - Math.max(clock, slot.timerStart))
+  const remaining = timerRemaining(slot, clock)
+  if (remaining === null) return <div className="h-5" />
   const fraction = Math.min(1, remaining / timeout)
-  const urgent = fraction < 0.25
+  const urgent = fraction < TIMER_URGENT
   return (
     <div className="flex h-5 flex-col items-center justify-center gap-0.5 px-1" title={`timer fires at t=${slot.timerExpiry}`}>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
@@ -108,9 +131,9 @@ export function SenderStrip({ snap, clock, windowSize, timeout }: StripProps) {
         <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
           {snap.sender.map((s) => (
             <div key={s.seq} className="flex flex-col px-0.5">
-              <div className={`flex h-11 items-center justify-center rounded-md border-2 font-mono text-lg font-bold ${senderCellClass(s)}`}>
+              <Cell className={senderCellClass(s)} changeKey={`${s.state}:${s.attempts}`}>
                 {s.seq}
-              </div>
+              </Cell>
               <TimerBar slot={s} clock={clock} timeout={timeout} />
             </div>
           ))}
@@ -142,9 +165,9 @@ export function ReceiverStrip({ snap, windowSize }: Omit<StripProps, 'clock' | '
         <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
           {snap.receiver.map((r) => (
             <div key={r.seq} className="flex flex-col px-0.5">
-              <div className={`flex h-11 items-center justify-center rounded-md border-2 font-mono text-lg font-bold ${receiverCellClass(r)}`}>
+              <Cell className={receiverCellClass(r)} changeKey={r.state}>
                 {r.seq}
-              </div>
+              </Cell>
               <span className="h-5 text-center text-[11px] leading-5 font-semibold text-slate-600">{RECEIVER_CAPTION[r.state]}</span>
             </div>
           ))}

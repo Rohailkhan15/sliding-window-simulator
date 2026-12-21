@@ -7,6 +7,7 @@ import { phaseAt } from '../../sim/frameTiming'
 import { queuedCount, recentTimeouts } from '../channelShared'
 import { Corridor, Node3D } from './Corridor'
 import { Packet, Wreck } from './Packets'
+import { TimerRings } from './TimerRings'
 import { CAMERA_FOV, CAMERA_PRESETS, presetPosition, type CameraPreset } from './scene'
 
 /**
@@ -49,9 +50,10 @@ interface Channel3DProps {
   snap: SimSnapshot
   clock: number
   preset: CameraPreset
+  timeout: number
 }
 
-export default function Channel3D({ snap, clock, preset }: Channel3DProps) {
+export default function Channel3D({ snap, clock, preset, timeout }: Channel3DProps) {
   const visible = snap.history.map((f) => ({ f, phase: phaseAt(f, clock) }))
   const queued = queuedCount(snap, clock)
   const alarm = recentTimeouts(snap).length > 0
@@ -76,6 +78,8 @@ export default function Channel3D({ snap, clock, preset }: Channel3DProps) {
             <Wreck key={f.id} f={f} age={phase.age} />
           ) : null,
         )}
+
+        <TimerRings snap={snap} clock={clock} timeout={timeout} />
 
         <CameraRig preset={preset} />
       </Canvas>

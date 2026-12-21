@@ -10,7 +10,7 @@ interface ParamsPanelProps {
 export function ParamsPanel({ config, onChange }: ParamsPanelProps) {
   return (
     <Panel title="Parameters" hint="Any change restarts the run.">
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1">
         {NUMERIC_FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-0.5">
             <span className="flex justify-between text-sm">

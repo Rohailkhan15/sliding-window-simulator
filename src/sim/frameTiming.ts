@@ -1,4 +1,4 @@
-import type { Frame, SimEvent } from '../engine/types'
+import type { Frame, SenderSlot, SimEvent } from '../engine/types'
 
 /**
  * Pure helpers that place a frame in time. Every view calls these with the
@@ -48,3 +48,16 @@ export function eventsAtTick(events: SimEvent[], tick: number): SimEvent[] {
   }
   return out
 }
+
+/**
+ * Ticks left on a sender slot's retransmission timer at `clock`, or null if no
+ * timer is armed. A timer can be armed for a frame still queued behind others
+ * on the link; it holds full until that frame actually leaves.
+ */
+export function timerRemaining(slot: SenderSlot, clock: number): number | null {
+  if (slot.timerExpiry === null || slot.timerStart === null) return null
+  return Math.max(0, slot.timerExpiry - Math.max(clock, slot.timerStart))
+}
+
+/** Below this fraction of the timeout, timers are drawn amber: a retransmission is imminent. */
+export const TIMER_URGENT = 0.25

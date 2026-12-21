@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import type { EventTone, SimEvent } from '../engine/types'
 import { Panel } from '../ui/Panel'
 
@@ -20,8 +21,12 @@ export function EventLog({ events, tick }: { events: SimEvent[]; tick: number })
     <Panel title="Event trace" hint="Every protocol action, newest first." className="min-h-0 flex-1">
       <ol className="min-h-0 flex-1 overflow-y-auto pr-1 font-mono text-[13px] leading-snug">
         {rows.map((e) => (
-          <li
+          <motion.li
             key={e.id}
+            // Only a newly logged row mounts, so only new rows slide in.
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.2 }}
             className={`flex gap-2 border-b border-slate-100 py-1 ${e.time === tick ? 'bg-violet-50' : ''}`}
           >
             <span className="w-9 shrink-0 text-right text-slate-500 tabular-nums">{e.time}</span>
@@ -29,7 +34,7 @@ export function EventLog({ events, tick }: { events: SimEvent[]; tick: number })
               {e.label}
             </span>
             <span className="min-w-0 text-slate-800">{e.text}</span>
-          </li>
+          </motion.li>
         ))}
       </ol>
     </Panel>

@@ -5,6 +5,7 @@ import { useKeyboardControls } from './sim/useKeyboardControls'
 import { ControlBar } from './ui/ControlBar'
 import { ParamsPanel } from './ui/ParamsPanel'
 import { Legend } from './ui/Legend'
+import { PresetsPanel } from './ui/PresetsPanel'
 import { SenderStrip, ReceiverStrip } from './views/WindowStrips'
 import { ChannelPanel } from './views/ChannelPanel'
 import { SpaceTime } from './views/SpaceTime'
@@ -36,6 +37,7 @@ export default function App() {
       {snap && (
         <main className="grid min-h-0 flex-1 gap-3 p-3 xl:grid-cols-[16rem_minmax(0,1fr)_24rem]">
           <aside className="flex flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
+            <PresetsPanel config={config} onPick={(s) => setConfig((c) => ({ ...s.config, protocol: c.protocol }))} />
             <ParamsPanel config={config} onChange={(k, v) => update(k, v)} />
             <Legend />
             <p className="px-1 text-xs text-slate-500">
@@ -46,7 +48,7 @@ export default function App() {
           {/* Panels must keep their natural height; on a short screen the column scrolls instead of squashing them. */}
           <div className="flex min-w-0 flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
             <SenderStrip snap={snap} clock={sim.clock} windowSize={config.windowSize} timeout={config.timeout} />
-            <ChannelPanel snap={snap} clock={sim.clock} />
+            <ChannelPanel snap={snap} clock={sim.clock} timeout={config.timeout} />
             <ReceiverStrip snap={snap} windowSize={config.windowSize} />
             <SpaceTime snap={snap} clock={sim.clock} />
           </div>

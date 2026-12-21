@@ -37,7 +37,7 @@ const seg = 'rounded-md px-2.5 py-0.5 text-sm font-semibold'
 const segOn = `${seg} bg-violet-700 text-white`
 const segOff = `${seg} text-slate-700 hover:bg-slate-100`
 
-export function ChannelPanel({ snap, clock }: { snap: SimSnapshot; clock: number }) {
+export function ChannelPanel({ snap, clock, timeout }: { snap: SimSnapshot; clock: number; timeout: number }) {
   const [webgl] = useState(hasWebGL)
   const [mode, setMode] = useState<Mode>(webgl ? '3d' : '2d')
   const [preset, setPreset] = useState<CameraPreset>('side')
@@ -47,7 +47,7 @@ export function ChannelPanel({ snap, clock }: { snap: SimSnapshot; clock: number
   return (
     <Panel
       title="Channel"
-      hint="DATA travels to the receiver on the upper lane, ACKs return on the lower lane. The channel decides up front which frames die."
+      hint={mode === '3d' ? 'DATA on the upper lane, ACKs return below. Rings are retransmission timers draining; a ring parked on the sender is still waiting for its ACK.' : 'DATA travels to the receiver on the upper lane, ACKs return on the lower lane. The channel decides up front which frames die.'}
       aside={
         <div className="flex shrink-0 items-center gap-2">
           {mode === '3d' && (
@@ -80,7 +80,7 @@ export function ChannelPanel({ snap, clock }: { snap: SimSnapshot; clock: number
         {mode === '3d' ? (
           <Fallback3D fallback={flat}>
             <Suspense fallback={flat}>
-              <Channel3D snap={snap} clock={clock} preset={preset} />
+              <Channel3D snap={snap} clock={clock} preset={preset} timeout={timeout} />
             </Suspense>
           </Fallback3D>
         ) : (
