@@ -3,8 +3,9 @@ import { SPEED_OPTIONS, type SimulationController } from '../sim/useSimulation'
 
 interface ControlBarProps {
   sim: SimulationController
-  protocol: Protocol
-  onProtocol: (p: Protocol) => void
+  /** Omitted in Compare mode, where both protocols run at once. */
+  protocol?: Protocol
+  onProtocol?: (p: Protocol) => void
   tick: number
 }
 
@@ -16,6 +17,7 @@ const btnBrand = `${btn} border-violet-700 bg-violet-700 text-white hover:bg-vio
 export function ControlBar({ sim, protocol, onProtocol, tick }: ControlBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
+      {protocol && onProtocol && (
       <div role="radiogroup" aria-label="Protocol" className="flex rounded-lg border border-slate-300 bg-white p-0.5">
         {(['GBN', 'SR'] as const).map((p) => (
           <button
@@ -31,6 +33,7 @@ export function ControlBar({ sim, protocol, onProtocol, tick }: ControlBarProps)
           </button>
         ))}
       </div>
+      )}
 
       <div className="flex items-center gap-2">
         <button className={btnBrand} onClick={sim.togglePlay} disabled={sim.finished} title="Space">

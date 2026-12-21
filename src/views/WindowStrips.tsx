@@ -40,14 +40,14 @@ function Bracket({ from, size, total, label }: BracketProps) {
  * One slot. Remounting on a state change replays a short pop, so the cell that
  * just changed catches the eye without the viewer scanning the whole row.
  */
-function Cell({ className, changeKey, children }: { className: string; changeKey: string; children: number }) {
+function Cell({ className, changeKey, compact = false, children }: { className: string; changeKey: string; compact?: boolean; children: number }) {
   return (
     <motion.div
       key={changeKey}
       initial={{ scale: 0.82 }}
       animate={{ scale: 1 }}
       transition={{ type: 'spring', stiffness: 520, damping: 18 }}
-      className={`flex h-11 items-center justify-center rounded-md border-2 font-mono text-lg font-bold ${className}`}
+      className={`flex items-center justify-center rounded-md border-2 font-mono font-bold ${compact ? 'h-8 text-base' : 'h-11 text-lg'} ${className}`}
     >
       {children}
     </motion.div>
@@ -113,6 +113,51 @@ interface StripProps {
   timeout: number
 }
 
+/** The sender cells, timers and window bracket, without a panel: Compare mode stacks two of these. */
+export function SenderRow({ snap, clock, windowSize, timeout, compact = false }: StripProps & { compact?: boolean }) {
+  const total = snap.sender.length
+  return (
+    <div className="relative mt-3">
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+        {snap.sender.map((s) => (
+          <div key={s.seq} className="flex flex-col px-0.5">
+            <Cell className={senderCellClass(s)} changeKey={`${s.state}:${s.attempts}`} compact={compact}>
+              {s.seq}
+            </Cell>
+            <TimerBar slot={s} clock={clock} timeout={timeout} />
+          </div>
+        ))}
+      </div>
+      <Bracket from={snap.base} size={windowSize} total={total} label={`window N=${windowSize}`} />
+    </div>
+  )
+}
+
+export function ReceiverRow({ snap, windowSize, compact = false }: Omit<StripProps, 'clock' | 'timeout'> & { compact?: boolean }) {
+  const total = snap.receiver.length
+  const isGBN = snap.protocol === 'GBN'
+  return (
+    <div className="relative mt-3">
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+        {snap.receiver.map((r) => (
+          <div key={r.seq} className="flex flex-col px-0.5">
+            <Cell className={receiverCellClass(r)} changeKey={r.state} compact={compact}>
+              {r.seq}
+            </Cell>
+            <span className={`text-center text-[11px] font-semibold text-slate-600 ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>{RECEIVER_CAPTION[r.state]}</span>
+          </div>
+        ))}
+      </div>
+      <Bracket
+        from={snap.rcvBase}
+        size={isGBN ? 1 : windowSize}
+        total={total}
+        label={isGBN ? 'expects' : `rcv window N=${windowSize}`}
+      />
+    </div>
+  )
+}
+
 export function SenderStrip({ snap, clock, windowSize, timeout }: StripProps) {
   const total = snap.sender.length
   const usable = Math.max(0, Math.min(snap.base + windowSize, total) - snap.nextSeq)
@@ -127,25 +172,12 @@ export function SenderStrip({ snap, clock, windowSize, timeout }: StripProps) {
         </div>
       }
     >
-      <div className="relative mt-3">
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
-          {snap.sender.map((s) => (
-            <div key={s.seq} className="flex flex-col px-0.5">
-              <Cell className={senderCellClass(s)} changeKey={`${s.state}:${s.attempts}`}>
-                {s.seq}
-              </Cell>
-              <TimerBar slot={s} clock={clock} timeout={timeout} />
-            </div>
-          ))}
-        </div>
-        <Bracket from={snap.base} size={windowSize} total={total} label={`window N=${windowSize}`} />
-      </div>
+      <SenderRow snap={snap} clock={clock} windowSize={windowSize} timeout={timeout} />
     </Panel>
   )
 }
 
 export function ReceiverStrip({ snap, windowSize }: Omit<StripProps, 'clock' | 'timeout'>) {
-  const total = snap.receiver.length
   const isGBN = snap.protocol === 'GBN'
   return (
     <Panel
@@ -161,24 +193,7 @@ export function ReceiverStrip({ snap, windowSize }: Omit<StripProps, 'clock' | '
         </div>
       }
     >
-      <div className="relative mt-3">
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
-          {snap.receiver.map((r) => (
-            <div key={r.seq} className="flex flex-col px-0.5">
-              <Cell className={receiverCellClass(r)} changeKey={r.state}>
-                {r.seq}
-              </Cell>
-              <span className="h-5 text-center text-[11px] leading-5 font-semibold text-slate-600">{RECEIVER_CAPTION[r.state]}</span>
-            </div>
-          ))}
-        </div>
-        <Bracket
-          from={snap.rcvBase}
-          size={isGBN ? 1 : windowSize}
-          total={total}
-          label={isGBN ? 'expects' : `rcv window N=${windowSize}`}
-        />
-      </div>
+      <ReceiverRow snap={snap} windowSize={windowSize} />
     </Panel>
   )
 }

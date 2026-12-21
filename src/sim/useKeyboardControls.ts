@@ -6,16 +6,20 @@ import type { SimulationController } from './useSimulation'
  * In the viva the examiner asks "and the next tick?"; the presenter should be
  * able to answer with one key, without hunting for a button.
  */
-export function useKeyboardControls(sim: SimulationController) {
+export function useKeyboardControls(sim: SimulationController, enabled = true) {
   // The controller object is new every render; read it through a ref so the
   // listener is attached once.
   const ref = useRef(sim)
+  const on = useRef(enabled)
   useEffect(() => {
     ref.current = sim
+    on.current = enabled
   })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Analysis and Concepts have no running simulation to drive.
+      if (!on.current) return
       const t = e.target
       if (t instanceof HTMLInputElement && t.type !== 'range') return
       if (t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return

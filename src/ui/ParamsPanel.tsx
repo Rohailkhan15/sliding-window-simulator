@@ -5,11 +5,13 @@ import { Panel } from './Panel'
 interface ParamsPanelProps {
   config: SimConfig
   onChange: (key: Exclude<keyof SimConfig, 'protocol'>, value: number) => void
+  /** On the Analysis tab the loss rates are swept, so their sliders do nothing there. */
+  lossNote?: boolean
 }
 
-export function ParamsPanel({ config, onChange }: ParamsPanelProps) {
+export function ParamsPanel({ config, onChange, lossNote = false }: ParamsPanelProps) {
   return (
-    <Panel title="Parameters" hint="Any change restarts the run.">
+    <Panel title="Parameters" hint={lossNote ? 'The charts sweep both loss rates, so those two sliders are ignored here.' : 'Any change restarts the run.'}>
       <div className="flex flex-col gap-1">
         {NUMERIC_FIELDS.map((f) => (
           <label key={f.key} className="flex flex-col gap-0.5">

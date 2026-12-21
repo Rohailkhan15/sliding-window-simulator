@@ -17,4 +17,8 @@ export const C = {
   line: '#e2e8f0', // slate-200
   // Brand is violet: blue already means DATA, and red/orange would read as alarms.
   brand: '#6d28d9', // violet-700
+  // Protocol identity, for charts and Compare. Deliberately none of the
+  // meaning colours above; validated as a pair (CVD ΔE 21, normal ΔE 30).
+  gbn: '#0d9488', // teal-600
+  sr: '#7c3aed', // violet-600
 } as const

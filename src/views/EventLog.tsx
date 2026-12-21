@@ -15,10 +15,10 @@ const SHOWN = 150
  * Ground truth, in words. Newest first, so nothing has to scroll to follow a
  * step; entries from the current tick are highlighted.
  */
-export function EventLog({ events, tick }: { events: SimEvent[]; tick: number }) {
+export function EventLog({ events, tick, title = 'Event trace' }: { events: SimEvent[]; tick: number; title?: string }) {
   const rows = events.slice(-SHOWN).reverse()
   return (
-    <Panel title="Event trace" hint="Every protocol action, newest first." className="min-h-0 flex-1">
+    <Panel title={title} hint="Every protocol action, newest first." className="min-h-0 flex-1">
       <ol className="min-h-0 flex-1 overflow-y-auto pr-1 font-mono text-[13px] leading-snug">
         {rows.map((e) => (
           <motion.li

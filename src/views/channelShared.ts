@@ -16,3 +16,13 @@ export function recentTimeouts(snap: SimSnapshot): SimEvent[] {
 export function queuedCount(snap: SimSnapshot, clock: number): number {
   return snap.frames.filter((f) => f.kind === 'DATA' && clock < f.departTime).length
 }
+
+/** Checked once per view; without it the 3D toggle is disabled and the 2D channel is used. */
+export function hasWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas')
+    return Boolean(c.getContext('webgl2') ?? c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
