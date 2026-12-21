@@ -1,7 +1,7 @@
 import type { Frame, SimSnapshot } from '../engine/types'
-import { eventsAtTick, phaseAt, WRECK_TICKS } from '../sim/frameTiming'
+import { phaseAt, WRECK_TICKS } from '../sim/frameTiming'
+import { queuedCount, recentTimeouts } from './channelShared'
 import { C } from '../ui/palette'
-import { Panel } from '../ui/Panel'
 
 /**
  * The 2D channel. Phase 4 replaces it with a 3D one; this stays as the
@@ -90,32 +90,17 @@ interface Channel2DProps {
   clock: number
 }
 
+/** Just the drawing; the panel, banner and 2D/3D switch live in ChannelPanel. */
 export function Channel2D({ snap, clock }: Channel2DProps) {
-  const tick = snap.time
   // History, not just snap.frames: a lost frame's wreckage stays visible for a
   // moment after the engine has forgotten it.
   const visible = snap.history
     .map((f) => ({ f, phase: phaseAt(f, clock) }))
     .filter(({ phase }) => phase.kind === 'flying' || phase.kind === 'wreck')
-  const queued = snap.frames.filter((f) => f.kind === 'DATA' && clock < f.departTime).length
-  // Held for two ticks: when stepping, a one-tick banner vanishes the moment
-  // the presenter presses → to show its consequence.
-  const timeouts = [...eventsAtTick(snap.events, tick - 1), ...eventsAtTick(snap.events, tick)].filter(
-    (e) => e.label === 'TIMEOUT',
-  )
+  const queued = queuedCount(snap, clock)
+  const timeouts = recentTimeouts(snap)
 
   return (
-    <Panel
-      title="Channel"
-      hint="DATA travels right on the upper lane, ACKs return on the lower lane. The channel decides up front which frames die."
-    >
-      <div className="relative">
-      {/* Overlaid rather than in the header, so the panel never changes height mid-demo. */}
-      {timeouts.length > 0 && (
-        <div className="absolute top-0 left-1/2 z-10 -translate-x-1/2 rounded-md bg-amber-100 px-3 py-1 text-center text-sm font-bold text-amber-900 shadow ring-2 ring-amber-500">
-          ⏰ {timeouts.map((t) => t.text).join(' · ')}
-        </div>
-      )}
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="Frames travelling between sender and receiver">
         <defs>
           <marker id="arrowR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
@@ -147,7 +132,5 @@ export function Channel2D({ snap, clock }: Channel2DProps) {
           ) : null,
         )}
       </svg>
-      </div>
-    </Panel>
   )
 }

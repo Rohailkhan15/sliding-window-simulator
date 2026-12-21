@@ -6,7 +6,7 @@ import { ControlBar } from './ui/ControlBar'
 import { ParamsPanel } from './ui/ParamsPanel'
 import { Legend } from './ui/Legend'
 import { SenderStrip, ReceiverStrip } from './views/WindowStrips'
-import { Channel2D } from './views/Channel2D'
+import { ChannelPanel } from './views/ChannelPanel'
 import { SpaceTime } from './views/SpaceTime'
 import { Measurements } from './views/Measurements'
 import { EventLog } from './views/EventLog'
@@ -46,7 +46,7 @@ export default function App() {
           {/* Panels must keep their natural height; on a short screen the column scrolls instead of squashing them. */}
           <div className="flex min-w-0 flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
             <SenderStrip snap={snap} clock={sim.clock} windowSize={config.windowSize} timeout={config.timeout} />
-            <Channel2D snap={snap} clock={sim.clock} />
+            <ChannelPanel snap={snap} clock={sim.clock} />
             <ReceiverStrip snap={snap} windowSize={config.windowSize} />
             <SpaceTime snap={snap} clock={sim.clock} />
           </div>
