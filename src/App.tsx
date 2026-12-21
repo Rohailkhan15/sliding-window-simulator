@@ -44,7 +44,7 @@ export default function App() {
   }
 
   const sidebar = (
-    <aside className="flex flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
+    <aside className="flex flex-col gap-3 lg:row-span-2 xl:row-span-1 xl:overflow-y-auto [&>*]:shrink-0">
       <PresetsPanel config={config} onPick={(s) => setConfig((c) => ({ ...s.config, protocol: c.protocol }))} />
       <ParamsPanel config={config} onChange={(k, v) => update(k, v)} lossNote={tab === 'analysis'} />
       {live && <Legend />}
@@ -65,7 +65,8 @@ export default function App() {
         </div>
         <Tabs value={tab} onChange={setTab} />
         {live && (
-          <div className="min-w-0 flex-1">
+          // Below 2xl the controls get a row of their own rather than squeezing into one with the title.
+          <div className="min-w-0 basis-full 2xl:basis-0 2xl:flex-1">
             <ControlBar
               sim={sim}
               protocol={comparing ? undefined : config.protocol}
@@ -83,7 +84,11 @@ export default function App() {
       ) : (
         <main
           className={`grid min-h-0 flex-1 gap-3 p-3 ${
-            tab === 'analysis' ? 'xl:grid-cols-[16rem_minmax(0,1fr)]' : 'xl:grid-cols-[16rem_minmax(0,1fr)_24rem]'
+            // 1024–1279 (older projectors): two columns, details under the main view.
+            // 1280–1535: three columns with slimmer sides. 1536+: the roomy layout.
+            tab === 'analysis'
+              ? 'lg:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)]'
+              : 'lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_24rem]'
           }`}
         >
           {sidebar}
@@ -97,7 +102,7 @@ export default function App() {
                 <ReceiverStrip snap={snap} windowSize={config.windowSize} />
                 <SpaceTime snap={snap} clock={sim.clock} />
               </div>
-              <div className="flex min-h-0 flex-col gap-3 max-xl:h-[36rem]">
+              <div className="flex min-h-0 flex-col gap-3 max-xl:h-[36rem] xl:overflow-y-auto [&>section]:min-h-[16rem]">
                 <div className="shrink-0">
                   <Measurements snap={snap} config={config} />
                 </div>

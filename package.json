@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "check": "tsx checks/verify.ts"
+    "check": "tsx checks/verify.ts",
+    "package": "npm run check && npm run build && node scripts/package.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

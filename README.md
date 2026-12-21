@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# Sliding Window Simulator
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An interactive simulator comparing **Go-Back-N** and **Selective Repeat** under packet loss, showing flow
+control and error control. Computer Networks course project.
 
-Currently, two official plugins are available:
+Group: Ishmal Khalid (F25607207), Rohail Khan Shinwari (F25607214), Muhammad Musa (F25607234).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it
 
-## React Compiler
+Double-click **`release/SlidingWindowSimulator.html`**. It is one self-contained file: no server, no
+install, no internet.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Keys: `Space` play/pause · `→` step one tick · `E` run to end · `R` reset.
 
-## Expanding the Oxlint configuration
+## What's inside
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+| Tab          | Shows                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| **Simulate** | One protocol: sender and receiver windows, the channel in 3D or 2D, a space-time diagram, live measurements and an event trace |
+| **Compare**  | Both protocols on one clock and one loss schedule, with a scoreboard                           |
+| **Analysis** | Efficiency, completion time and utilisation as data loss rises, and efficiency under ACK loss  |
+| **Concepts** | Written explanations for the viva, each linked to a scenario that demonstrates it              |
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+The demo script, with exact tick numbers, is in [`docs/DEMO.md`](docs/DEMO.md). The full brief is in
+[`docs/SPEC.md`](docs/SPEC.md).
+
+## Develop
+
+```bash
+npm install
+npm run dev       # dev server on http://localhost:5173
+npm run check     # 28 engine checks, no browser needed
+npm run build     # single-file build to dist/index.html
+npm run package   # check + build + copy to release/SlidingWindowSimulator.html
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Layout
+
+- `src/engine/`: the protocol engine (Go-Back-N, Selective Repeat, deterministic lossy channel). No
+  dependencies, no DOM. Verified by `checks/verify.ts`. **Do not modify** (see `CLAUDE.md`).
+- `src/sim/`: the floating clock that drives the engine, keyboard controls, scenario presets, the ACK-loss sweep.
+- `src/views/`: the panels, including `channel3d/` (React Three Fiber).
+- `src/ui/`: shared controls, the line chart, the colour palette.
+
+Every visual is derived from `(snapshot, clock)`, so pausing and stepping always show the exact state.
+
+Built with Vite, React, TypeScript, Tailwind CSS, Motion and React Three Fiber.

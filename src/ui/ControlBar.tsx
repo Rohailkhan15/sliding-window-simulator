@@ -10,7 +10,7 @@ interface ControlBarProps {
 }
 
 const btn =
-  'rounded-lg border px-3 py-1.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+  'whitespace-nowrap rounded-lg border px-3 py-1.5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 const btnPlain = `${btn} border-slate-300 bg-white text-slate-800 hover:bg-slate-100`
 const btnBrand = `${btn} border-violet-700 bg-violet-700 text-white hover:bg-violet-800`
 
@@ -25,7 +25,7 @@ export function ControlBar({ sim, protocol, onProtocol, tick }: ControlBarProps)
             role="radio"
             aria-checked={protocol === p}
             onClick={() => onProtocol(p)}
-            className={`rounded-md px-3 py-1 text-base font-semibold ${
+            className={`whitespace-nowrap rounded-md px-3 py-1 text-base font-semibold ${
               protocol === p ? 'bg-violet-700 text-white' : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -50,7 +50,7 @@ export function ControlBar({ sim, protocol, onProtocol, tick }: ControlBarProps)
         </button>
       </div>
 
-      <label className="flex items-center gap-2 text-base text-slate-700">
+      <label className="flex items-center gap-2 whitespace-nowrap text-base text-slate-700">
         Speed
         <select
           className="rounded-md border border-slate-300 bg-white px-2 py-1"

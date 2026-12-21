@@ -168,7 +168,7 @@ export function CompareView({ gbn, sr, clock, config }: CompareViewProps) {
         <Lane snap={sr} clock={clock} config={config} mode={mode} preset={preset} />
       </div>
 
-      <div className="flex min-h-0 flex-col gap-3 max-xl:h-[48rem]">
+      <div className="flex min-h-0 flex-col gap-3 max-xl:h-[48rem] xl:overflow-y-auto [&>section]:min-h-[14rem]">
         <div className="shrink-0">
           <Scoreboard gbn={gbn} sr={sr} />
         </div>
