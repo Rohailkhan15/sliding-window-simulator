@@ -1,1 +1,115 @@
 @import "tailwindcss";
+
+/*
+ * Archivo, latin subset only, bundled so the single-file build carries it.
+ * Its width axis does the typographic work: expanded for the nameplate and
+ * large readouts, condensed for control legends, normal for reading.
+ */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+}
+
+/*
+ * The chrome is achromatic on purpose: hue on this page always means
+ * something (frame state, or which protocol). Everything else is ink on grey.
+ */
+@theme {
+  --font-sans: "Archivo", system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --color-chassis: #e2e5e7;
+  --color-plate: #fafbfb;
+  --color-well: #eef0f2;
+  --color-ink: #17202a;
+  --color-ink-2: #2a3542;
+  --color-graphite: #56616d;
+  --color-hair: #c6ccd1;
+  --color-hair-soft: #dde1e4;
+
+  --color-gbn: #0d9488;
+  --color-sr: #7c3aed;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+    color: var(--color-ink);
+    background: var(--color-chassis);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #c7d2dd;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility font-expanded {
+  font-stretch: 125%;
+}
+@utility font-wide {
+  font-stretch: 112%;
+}
+@utility font-condensed {
+  font-stretch: 78%;
+}
+
+/* Faders: a thin engraved track and a solid ink thumb, like a mixing desk. */
+@utility fader {
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--color-ink) var(--fill, 0%), var(--color-hair) var(--fill, 0%));
+  }
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-hair);
+  }
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-ink);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 20px;
+    margin-top: -8px;
+    border-radius: 3px;
+    background: var(--color-ink);
+    box-shadow: inset 0 -2px 0 rgb(255 255 255 / 0.18), 0 0 0 2px var(--color-plate);
+  }
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 20px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--color-ink);
+  }
+}

@@ -2,69 +2,85 @@ import { motion } from 'motion/react'
 import type { SimConfig, SimSnapshot } from '../engine/types'
 import { efficiency, utilisation } from '../engine/types'
 import { theoreticalUtilisation } from '../engine/analysis'
-import { Panel } from '../ui/Panel'
+import { C } from '../ui/palette'
+import { RailSection } from '../ui/Panel'
 
-type Tone = 'plain' | 'good' | 'warn' | 'bad'
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 
-const TONE: Record<Tone, string> = {
-  plain: 'text-slate-900',
-  good: 'text-green-700',
-  warn: 'text-amber-700',
-  bad: 'text-red-700',
-}
-
-function Stat({ label, value, tone = 'plain', note }: { label: string; value: string; tone?: Tone; note?: string }) {
+/** A figure that just changed nudges, so the audience sees which counter moved. */
+function Figure({ value, className = '' }: { value: string; className?: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 ring-1 ring-slate-200">
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">{label}</div>
-      {/* Keyed on the value: a figure that just changed nudges, so the audience sees which counter moved. */}
-      <motion.div
-        key={value}
-        initial={{ y: -5, opacity: 0.35 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.22 }}
-        className={`font-mono text-xl font-bold tabular-nums ${TONE[tone]}`}
-      >
-        {value}
-      </motion.div>
-      {note && <div className="text-xs text-slate-500">{note}</div>}
-    </div>
+    <motion.span key={value} initial={{ y: -4, opacity: 0.3 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.2 }} className={`inline-block tabular-nums ${className}`}>
+      {value}
+    </motion.span>
   )
 }
 
-const pct = (x: number) => `${(x * 100).toFixed(1)}%`
+interface RowProps {
+  label: string
+  value: string
+  /** A meaning colour marks the row only when the thing it counts has happened. */
+  mark?: string
+  note?: string
+}
+
+function Row({ label, value, mark, note }: RowProps) {
+  return (
+    <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 border-b border-hair-soft py-[5px] last:border-b-0">
+      <dt className="flex items-center gap-2 text-[14px] text-ink-2">
+        <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: mark ?? 'transparent' }} />
+        {label}
+      </dt>
+      <dd className="text-right text-[16px] font-semibold text-ink">
+        <Figure value={value} />
+      </dd>
+      {note && <dd className="col-span-2 pl-4 text-[12.5px] text-graphite">{note}</dd>}
+    </div>
+  )
+}
 
 export function Measurements({ snap, config }: { snap: SimSnapshot; config: SimConfig }) {
   const s = snap.stats
   const elapsed = s.finishTime ?? snap.time
   const eff = efficiency(s)
   const theory = theoreticalUtilisation(config.windowSize, config.propagationDelay)
+  const util = elapsed > 0 ? utilisation(s, elapsed) : 0
 
   return (
-    <Panel title="Measurements" hint="Efficiency separates the protocols; utilisation is set by the window.">
-      <div className="mb-2 rounded-lg bg-violet-50 px-3 py-2 ring-1 ring-violet-200">
-        <div className="text-xs font-semibold uppercase tracking-wide text-violet-800">Efficiency = delivered ÷ frames sent</div>
-        <div className="flex items-baseline gap-3">
-          <span className="font-mono text-4xl font-extrabold tabular-nums text-violet-900">{s.dataSent ? pct(eff) : '-'}</span>
-          <span className="font-mono text-sm text-slate-700">{s.delivered} ÷ {s.dataSent}</span>
+    <RailSection title="Measurements">
+      {/* Efficiency is the figure that separates the protocols, so it is the one set large. */}
+      <div className="mb-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[14px] text-ink-2">Efficiency</span>
+          <span className="text-[13px] text-graphite tabular-nums">
+            {s.delivered} delivered of {s.dataSent} sent
+          </span>
         </div>
+        <div className="font-expanded text-[46px] leading-[1.05] font-bold text-ink">
+          <Figure value={s.dataSent ? pct(eff) : '–'} />
+        </div>
+        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-hair-soft" aria-hidden>
+          <motion.div className="h-full rounded-full bg-ink" initial={false} animate={{ width: `${(s.dataSent ? eff : 0) * 100}%` }} transition={{ type: 'spring', stiffness: 200, damping: 30 }} />
+        </div>
+        <p className="mt-1 text-[12.5px] text-graphite">Useful packets delivered, divided by every DATA frame sent.</p>
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        <Stat label="Delivered" value={`${s.delivered} / ${config.totalPackets}`} tone="good" />
-        <Stat label="DATA frames sent" value={String(s.dataSent)} />
-        <Stat label="Retransmissions" value={String(s.retransmissions)} tone={s.retransmissions ? 'warn' : 'plain'} />
-        <Stat label="Timeouts" value={String(s.timeouts)} tone={s.timeouts ? 'warn' : 'plain'} />
-        <Stat label="DATA lost" value={String(s.dataLost)} tone={s.dataLost ? 'bad' : 'plain'} />
-        <Stat label="ACKs lost" value={`${s.acksLost} / ${s.acksSent}`} tone={s.acksLost ? 'bad' : 'plain'} />
-        <Stat label="Discarded (intact)" value={String(s.discarded)} tone={s.discarded ? 'bad' : 'plain'} note={snap.protocol === 'SR' ? 'SR buffers instead' : 'GBN has no buffer'} />
-        <Stat label="Completion" value={s.finishTime !== null ? `t = ${s.finishTime}` : 'running'} tone={s.finishTime !== null ? 'good' : 'plain'} />
-        <Stat
-          label="Link utilisation"
-          value={elapsed > 0 ? pct(utilisation(s, elapsed)) : '-'}
-          note={`theory N/(1+2a) = ${pct(theory)}`}
+
+      <dl>
+        <Row label="Delivered" value={`${s.delivered} of ${config.totalPackets}`} mark={s.delivered ? C.ack : undefined} />
+        <Row label="DATA frames sent" value={String(s.dataSent)} mark={s.dataSent ? C.data : undefined} />
+        <Row label="Retransmissions" value={String(s.retransmissions)} mark={s.retransmissions ? C.retx : undefined} />
+        <Row label="Timeouts" value={String(s.timeouts)} mark={s.timeouts ? C.retx : undefined} />
+        <Row label="DATA lost" value={String(s.dataLost)} mark={s.dataLost ? C.lost : undefined} />
+        <Row label="ACKs lost" value={`${s.acksLost} of ${s.acksSent}`} mark={s.acksLost ? C.lost : undefined} />
+        <Row
+          label="Intact frames discarded"
+          value={String(s.discarded)}
+          mark={s.discarded ? C.lost : undefined}
+          note={snap.protocol === 'SR' ? 'Selective Repeat buffers them instead.' : 'Go-Back-N has no receive buffer.'}
         />
-        <Stat label="Elapsed" value={`${elapsed} ticks`} />
-      </div>
-    </Panel>
+        <Row label="Link utilisation" value={elapsed > 0 ? pct(util) : '–'} note={`Ceiling N/(1+2a) = ${pct(theory)}`} />
+        <Row label={s.finishTime !== null ? 'Finished at tick' : 'Elapsed ticks'} value={String(elapsed)} mark={s.finishTime !== null ? C.ack : undefined} />
+      </dl>
+    </RailSection>
   )
 }

@@ -2,61 +2,51 @@ import { useState } from 'react'
 import type { Protocol, SimConfig, SimSnapshot } from '../engine/types'
 import { efficiency } from '../engine/types'
 import { deathTime } from '../sim/frameTiming'
+import { Legend } from '../ui/Legend'
 import { C } from '../ui/palette'
-import { Panel } from '../ui/Panel'
+import { RailSection } from '../ui/Panel'
+import { PROTOCOL_NAME } from '../ui/protocol'
+import { Apparatus } from './Apparatus'
+import { ViewToggles, type ChannelMode } from './ChannelPanel'
 import type { CameraPreset } from './channel3d/scene'
-import { ChannelView, ViewToggles, type ChannelMode } from './ChannelPanel'
-import { hasWebGL } from './channelShared'
 import { EventLog } from './EventLog'
-import { ReceiverRow, SenderRow } from './WindowStrips'
 
-const NAME: Record<Protocol, string> = { GBN: 'Go-Back-N', SR: 'Selective Repeat' }
+const IDENT: Record<Protocol, string> = { GBN: C.gbn, SR: C.sr }
 
 export function ProtocolBadge({ protocol, short = false }: { protocol: Protocol; short?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="inline-block h-3 w-3 rounded-full" style={{ background: protocol === 'GBN' ? C.gbn : C.sr }} />
-      {short ? protocol : NAME[protocol]}
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: IDENT[protocol] }} />
+      {short ? protocol : PROTOCOL_NAME[protocol]}
     </span>
   )
 }
 
-interface LaneProps {
-  snap: SimSnapshot
-  clock: number
-  config: SimConfig
-  mode: ChannelMode
-  preset: CameraPreset
-}
-
-/** One protocol, compact: sender row, channel, receiver row. */
-function Lane({ snap, clock, config, mode, preset }: LaneProps) {
+/** Running totals in the apparatus header, so each plate says how it is doing. */
+function LaneTotals({ snap }: { snap: SimSnapshot }) {
   const s = snap.stats
+  const items: [string, number, string | undefined][] = [
+    ['sent', s.dataSent, undefined],
+    ['resent', s.retransmissions, s.retransmissions ? C.retx : undefined],
+    ['binned', s.discarded, s.discarded ? C.lost : undefined],
+    ['delivered', s.delivered, s.delivered ? C.ack : undefined],
+  ]
   return (
-    <Panel
-      title={NAME[snap.protocol]}
-      aside={
-        <div className="shrink-0 font-mono text-sm text-slate-700">
-          sent <b className="text-slate-900">{s.dataSent}</b> · resent <b className="text-amber-700">{s.retransmissions}</b> · binned{' '}
-          <b className="text-red-700">{s.discarded}</b> · delivered <b className="text-green-700">{s.delivered}</b>
+    <dl className="flex flex-wrap items-baseline gap-x-4 text-[14px] text-graphite">
+      {items.map(([k, v, mark]) => (
+        <div key={k} className="flex items-baseline gap-1.5">
+          <span className="h-2 w-2 self-center rounded-[2px]" style={{ background: mark ?? C.line }} />
+          <dt>{k}</dt>
+          <dd className="text-[16px] font-semibold text-ink tabular-nums">{v}</dd>
         </div>
-      }
-      accent={snap.protocol === 'GBN' ? C.gbn : C.sr}
-    >
-      <div className="-mt-1 text-xs font-bold tracking-wide text-slate-500 uppercase">Sender</div>
-      <SenderRow snap={snap} clock={clock} windowSize={config.windowSize} timeout={config.timeout} compact />
-      <div className="mt-1">
-        <ChannelView snap={snap} clock={clock} timeout={config.timeout} mode={mode} preset={preset} height={175} />
-      </div>
-      <div className="mt-1 text-xs font-bold tracking-wide text-slate-500 uppercase">Receiver</div>
-      <ReceiverRow snap={snap} windowSize={config.windowSize} compact />
-    </Panel>
+      ))}
+    </dl>
   )
 }
 
 type Better = 'lower' | 'higher'
 
-interface Row {
+interface Measure {
   label: string
   gbn: number | null
   sr: number | null
@@ -64,50 +54,59 @@ interface Row {
   format?: (v: number) => string
 }
 
+/**
+ * A mirrored bar per measure: Go-Back-N grows left from the spine, Selective
+ * Repeat grows right. Lengths share one scale per row, so the eye compares
+ * them directly; the better figure is set heavier with a check.
+ */
 function Scoreboard({ gbn, sr }: { gbn: SimSnapshot; sr: SimSnapshot }) {
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`
-  const rows: Row[] = [
+  const rows: Measure[] = [
+    { label: 'Efficiency', gbn: gbn.stats.dataSent ? efficiency(gbn.stats) : null, sr: sr.stats.dataSent ? efficiency(sr.stats) : null, better: 'higher', format: pct },
     { label: 'DATA frames sent', gbn: gbn.stats.dataSent, sr: sr.stats.dataSent, better: 'lower' },
     { label: 'Retransmissions', gbn: gbn.stats.retransmissions, sr: sr.stats.retransmissions, better: 'lower' },
     { label: 'Timeouts', gbn: gbn.stats.timeouts, sr: sr.stats.timeouts, better: 'lower' },
     { label: 'Intact frames discarded', gbn: gbn.stats.discarded, sr: sr.stats.discarded, better: 'lower' },
     { label: 'Delivered', gbn: gbn.stats.delivered, sr: sr.stats.delivered, better: 'higher' },
-    { label: 'Efficiency', gbn: gbn.stats.dataSent ? efficiency(gbn.stats) : null, sr: sr.stats.dataSent ? efficiency(sr.stats) : null, better: 'higher', format: pct },
     { label: 'Finished at tick', gbn: gbn.stats.finishTime, sr: sr.stats.finishTime, better: 'lower' },
   ]
   return (
-    <Panel title="Scoreboard" hint="Same seed, same clock. ✓ marks the better figure so far.">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs tracking-wide text-slate-500 uppercase">
-            <th className="py-1 font-semibold">Measure</th>
-            <th className="py-1 text-right font-semibold"><ProtocolBadge protocol="GBN" short /></th>
-            <th className="py-1 text-right font-semibold"><ProtocolBadge protocol="SR" short /></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const both = r.gbn !== null && r.sr !== null
-            const gWins = both && r.gbn !== r.sr && (r.better === 'lower' ? r.gbn! < r.sr! : r.gbn! > r.sr!)
-            const sWins = both && r.gbn !== r.sr && !gWins
-            const fmt = (v: number | null) => (v === null ? '–' : (r.format ?? String)(v))
-            return (
-              <tr key={r.label} className="border-t border-slate-100">
-                <td className="py-1.5 text-slate-700">{r.label}</td>
-                <td className={`py-1.5 text-right font-mono text-base tabular-nums ${gWins ? 'font-extrabold text-slate-950' : 'text-slate-700'}`}>
-                  {gWins && <span className="mr-1 text-green-700">✓</span>}
+    <RailSection title="Scoreboard" note="Same seed, same clock. A check marks the better figure so far.">
+      <div className="mb-1 flex justify-between text-[14px] font-semibold">
+        <ProtocolBadge protocol="GBN" />
+        <ProtocolBadge protocol="SR" />
+      </div>
+      <dl className="flex flex-col">
+        {rows.map((r) => {
+          const both = r.gbn !== null && r.sr !== null
+          const gWins = both && r.gbn !== r.sr && (r.better === 'lower' ? r.gbn! < r.sr! : r.gbn! > r.sr!)
+          const sWins = both && r.gbn !== r.sr && !gWins
+          const fmt = (v: number | null) => (v === null ? '–' : (r.format ?? String)(v))
+          const max = Math.max(r.gbn ?? 0, r.sr ?? 0) || 1
+          return (
+            <div key={r.label} className="border-b border-hair-soft py-1.5 last:border-b-0">
+              <dt className="text-center text-[13px] text-graphite">{r.label}</dt>
+              <dd className="grid grid-cols-[3.6rem_1fr_1fr_3.6rem] items-center gap-x-1.5">
+                <span className={`text-left text-[15px] tabular-nums ${gWins ? 'font-bold text-ink' : 'text-ink-2'}`}>
                   {fmt(r.gbn)}
-                </td>
-                <td className={`py-1.5 text-right font-mono text-base tabular-nums ${sWins ? 'font-extrabold text-slate-950' : 'text-slate-700'}`}>
+                  {gWins && <span className="ml-1 text-green-700">✓</span>}
+                </span>
+                <span className="flex h-2 justify-end overflow-hidden rounded-l-full bg-hair-soft">
+                  <span className="h-full rounded-l-full transition-[width] duration-300" style={{ width: `${((r.gbn ?? 0) / max) * 100}%`, background: C.gbn }} />
+                </span>
+                <span className="flex h-2 overflow-hidden rounded-r-full bg-hair-soft">
+                  <span className="h-full rounded-r-full transition-[width] duration-300" style={{ width: `${((r.sr ?? 0) / max) * 100}%`, background: C.sr }} />
+                </span>
+                <span className={`text-right text-[15px] tabular-nums ${sWins ? 'font-bold text-ink' : 'text-ink-2'}`}>
                   {sWins && <span className="mr-1 text-green-700">✓</span>}
                   {fmt(r.sr)}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </Panel>
+                </span>
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </RailSection>
   )
 }
 
@@ -129,18 +128,23 @@ function Fairness({ gbn, sr, clock }: { gbn: SimSnapshot; sr: SimSnapshot; clock
   const s = firstLosses(sr, clock)
   const list = (xs: number[], done: boolean) => (xs.length ? xs.join(', ') : done ? 'none' : 'none yet')
   return (
-    <Panel title="Same channel for both" hint="Loss is a hash of the frame's identity, not a random stream.">
-      <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
-        <span className="font-semibold"><ProtocolBadge protocol="GBN" /></span>
-        <span className="font-mono text-red-700">{list(g, gbn.finished)}</span>
-        <span className="font-semibold"><ProtocolBadge protocol="SR" /></span>
-        <span className="font-mono text-red-700">{list(s, sr.finished)}</span>
-      </div>
-      <p className="mt-1 text-xs text-slate-600">
-        Sequence numbers whose <b>first</b> transmission was destroyed. A packet one protocol has not sent yet can only appear later; it never differs.
-      </p>
-    </Panel>
+    <RailSection title="Same channel for both" note="Packets whose first transmission was destroyed. Loss is a hash of the frame's identity, so the lists can only ever agree.">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[15px]">
+        <dt><ProtocolBadge protocol="GBN" /></dt>
+        <dd className="font-semibold text-red-700 tabular-nums">{list(g, gbn.finished)}</dd>
+        <dt><ProtocolBadge protocol="SR" /></dt>
+        <dd className="font-semibold text-red-700 tabular-nums">{list(s, sr.finished)}</dd>
+      </dl>
+    </RailSection>
   )
+}
+
+interface ViewProps {
+  mode: ChannelMode
+  onMode: (m: ChannelMode) => void
+  preset: CameraPreset
+  onPreset: (p: CameraPreset) => void
+  webgl: boolean
 }
 
 interface CompareViewProps {
@@ -148,35 +152,66 @@ interface CompareViewProps {
   sr: SimSnapshot
   clock: number
   config: SimConfig
+  view: ViewProps
 }
 
-export function CompareView({ gbn, sr, clock, config }: CompareViewProps) {
-  const [webgl] = useState(hasWebGL)
-  const [mode, setMode] = useState<ChannelMode>(webgl ? '3d' : '2d')
-  const [preset, setPreset] = useState<CameraPreset>('side')
+export function CompareView({ gbn, sr, clock, config, view }: CompareViewProps) {
+  // One trace at a time: two half-height logs were too short to read.
+  const [trace, setTrace] = useState<Protocol>('GBN')
+  const traced = trace === 'GBN' ? gbn : sr
+
+  const lane = (snap: SimSnapshot) => (
+    <Apparatus
+      snap={snap}
+      clock={clock}
+      config={config}
+      {...view}
+      compact
+      channelHeight={170}
+      showToggles={false}
+      showLegend={false}
+      accent={IDENT[snap.protocol]}
+      heading={<h2 className="text-[17px] font-semibold text-ink"><ProtocolBadge protocol={snap.protocol} /></h2>}
+      status={<LaneTotals snap={snap} />}
+    />
+  )
 
   return (
     <>
       <div className="flex min-w-0 flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
-        <div className="flex items-center justify-between gap-3 px-1">
-          <p className="text-sm text-slate-700">
-            Both protocols, <b>one clock, one seed</b>. Step and watch GBN resend a whole window where SR resends one packet.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-[60ch] text-[15px] text-ink-2">
+            Both protocols on one clock and one loss schedule. Step to a timeout and watch Go-Back-N resend its whole window while Selective
+            Repeat resends a single packet.
           </p>
-          <ViewToggles mode={mode} onMode={setMode} preset={preset} onPreset={setPreset} webgl={webgl} />
+          <ViewToggles {...view} />
         </div>
-        <Lane snap={gbn} clock={clock} config={config} mode={mode} preset={preset} />
-        <Lane snap={sr} clock={clock} config={config} mode={mode} preset={preset} />
+        {lane(gbn)}
+        {lane(sr)}
+        <Legend className="px-1" />
       </div>
 
-      <div className="flex min-h-0 flex-col gap-3 max-xl:h-[48rem] xl:overflow-y-auto [&>section]:min-h-[14rem]">
-        <div className="shrink-0">
-          <Scoreboard gbn={gbn} sr={sr} />
+      <div className="flex min-h-0 flex-col gap-6 max-xl:h-[52rem] xl:overflow-y-auto xl:pr-1 [&>*]:shrink-0">
+        <Scoreboard gbn={gbn} sr={sr} />
+        <Fairness gbn={gbn} sr={sr} clock={clock} />
+        <div className="flex min-h-[16rem] flex-1 flex-col">
+          <div role="radiogroup" aria-label="Which trace" className="mb-2 flex rounded-[5px] border border-hair bg-well p-0.5">
+            {(['GBN', 'SR'] as const).map((p) => (
+              <button
+                key={p}
+                role="radio"
+                aria-checked={trace === p}
+                onClick={() => setTrace(p)}
+                className={`flex-1 rounded-[4px] px-2 py-1 text-[14px] font-semibold transition-colors ${
+                  trace === p ? 'bg-plate text-ink shadow-[0_0_0_1px_var(--color-hair)]' : 'text-graphite hover:text-ink'
+                }`}
+              >
+                <ProtocolBadge protocol={p} />
+              </button>
+            ))}
+          </div>
+          <EventLog events={traced.events} tick={traced.time} title={`${PROTOCOL_NAME[trace]} trace`} />
         </div>
-        <div className="shrink-0">
-          <Fairness gbn={gbn} sr={sr} clock={clock} />
-        </div>
-        <EventLog events={gbn.events} tick={gbn.time} title="Go-Back-N trace" />
-        <EventLog events={sr.events} tick={sr.time} title="Selective Repeat trace" />
       </div>
     </>
   )

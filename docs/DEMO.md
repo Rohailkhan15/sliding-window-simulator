@@ -28,7 +28,7 @@ Start on **Simulate**, scenario **Default**, protocol **Go-Back-N**, tick 0.
 
 ### Part A: flow control (≈1 min)
 
-1. Press **→** about 6 times. Point at the **sender window**: four blue cells inside the violet bracket.
+1. Press **→** about 6 times. Point at the **sender window**: four blue cells inside the dark window bracket.
    *"N = 4. The sender may have four unacknowledged packets; packet 4 is grey because the window is full."*
 2. Keep stepping until the first ACK arrives (≈ tick 10). The **bracket slides** right.
    *"That slide is flow control: one ACK in, one new packet allowed out."*

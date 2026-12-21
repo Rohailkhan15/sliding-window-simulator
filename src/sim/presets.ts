@@ -28,7 +28,7 @@ export const SCENARIOS: Scenario[] = [
     id: 'default',
     label: 'Default',
     config: base,
-    look: '20% data loss, 5% ACK loss. A typical lossy run to step through.',
+    look: 'The run the demo script follows: packets 5 and 6 die early, and at tick 32 Go-Back-N resends its whole window.',
   },
   {
     id: 'clean',

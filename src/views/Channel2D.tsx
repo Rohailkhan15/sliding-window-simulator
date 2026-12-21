@@ -32,11 +32,11 @@ function FrameGlyph({ f, x }: { f: Frame; x: number }) {
   return (
     <g transform={`translate(${x - BOX_W / 2}, ${y - BOX_H / 2})`}>
       <rect width={BOX_W} height={BOX_H} rx={7} fill={fill} stroke={C.ink} strokeOpacity={0.25} strokeWidth={1.5} />
-      <text x={BOX_W / 2} y={f.kind === 'ACK' ? 17 : 27} textAnchor="middle" fill={text} fontSize={f.kind === 'ACK' ? 12 : 20} fontWeight={700} fontFamily="ui-monospace, monospace">
+      <text x={BOX_W / 2} y={f.kind === 'ACK' ? 17 : 27} textAnchor="middle" fill={text} fontSize={f.kind === 'ACK' ? 12 : 20} fontWeight={700}>
         {f.kind === 'ACK' ? 'ACK' : f.seq}
       </text>
       {f.kind === 'ACK' && (
-        <text x={BOX_W / 2} y={34} textAnchor="middle" fill="#fff" fontSize={16} fontWeight={700} fontFamily="ui-monospace, monospace">
+        <text x={BOX_W / 2} y={34} textAnchor="middle" fill="#fff" fontSize={16} fontWeight={700}>
           {f.seq}
         </text>
       )}
@@ -79,7 +79,7 @@ function Node({ x, title, lines, flash }: NodeProps) {
       <rect width={NODE_W} height={H - 48} rx={12} fill={flash ? '#fef3c7' : '#f8fafc'} stroke={flash ? C.retx : C.ink} strokeWidth={flash ? 4 : 2} />
       <text x={NODE_W / 2} y={30} textAnchor="middle" fontSize={18} fontWeight={800} fill={C.ink}>{title}</text>
       {lines.filter(Boolean).map((l, i) => (
-        <text key={l} x={NODE_W / 2} y={60 + i * 22} textAnchor="middle" fontSize={14} fill={C.muted} fontFamily="ui-monospace, monospace">{l}</text>
+        <text key={l} x={NODE_W / 2} y={60 + i * 22} textAnchor="middle" fontSize={14} fill={C.muted}>{l}</text>
       ))}
     </g>
   )

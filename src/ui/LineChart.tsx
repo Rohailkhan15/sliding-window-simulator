@@ -82,13 +82,13 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
   }
 
   return (
-    <figure className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <figure className="rounded-md border border-hair bg-plate p-4">
       <figcaption className="mb-1">
-        <h3 className="text-base font-bold text-violet-800">{title}</h3>
-        <p className="text-sm text-slate-700">{takeaway}</p>
+        <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
+        <p className="mt-0.5 max-w-[70ch] text-[14px] leading-snug text-graphite">{takeaway}</p>
       </figcaption>
 
-      <div className="mb-1 flex gap-4 text-sm text-slate-800" aria-hidden>
+      <div className="mb-1 flex gap-4 text-sm text-ink-2" aria-hidden>
         {series.map((s) => (
           <span key={s.id} className="inline-flex items-center gap-1.5">
             <svg width={26} height={12}>
@@ -99,7 +99,7 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
           </span>
         ))}
         {reference && (
-          <span className="inline-flex items-center gap-1.5 text-slate-600">
+          <span className="inline-flex items-center gap-1.5 text-graphite">
             <svg width={26} height={12}><line x1={1} y1={6} x2={25} y2={6} stroke={C.muted} strokeWidth={1.5} strokeDasharray="2 3" /></svg>
             {reference.label}
           </span>
@@ -162,15 +162,15 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
 
         {hover !== null && (
           <div
-            className="pointer-events-none absolute top-2 rounded-md bg-white px-2.5 py-1.5 text-sm shadow-lg ring-1 ring-slate-200"
+            className="pointer-events-none absolute top-2 rounded-[4px] bg-ink px-2.5 py-1.5 text-sm text-white"
             style={{ left: `${(px(xs[hover]) / W) * 100}%`, transform: px(xs[hover]) > W * 0.6 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}
           >
-            <div className="font-semibold text-slate-900">{xLabel}: {xFormat(xs[hover])}</div>
+            <div className="font-semibold">{xLabel}: {xFormat(xs[hover])}</div>
             {series.map((s) => (
-              <div key={s.id} className="flex items-center gap-2 text-slate-800">
+              <div key={s.id} className="flex items-center gap-2 text-white/85">
                 <svg width={10} height={10}><Marker kind={s.marker} x={5} y={5} color={s.color} /></svg>
                 <span>{s.label}</span>
-                <span className="ml-auto pl-3 font-mono font-bold tabular-nums">{yFormat(s.values[hover])}</span>
+                <span className="ml-auto pl-3 font-semibold tabular-nums">{yFormat(s.values[hover])}</span>
               </div>
             ))}
           </div>

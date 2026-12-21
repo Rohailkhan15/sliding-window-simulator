@@ -1,8 +1,7 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import type { SimSnapshot } from '../engine/types'
-import { Panel } from '../ui/Panel'
 import { Channel2D } from './Channel2D'
-import { hasWebGL, recentTimeouts } from './channelShared'
+import { recentTimeouts } from './channelShared'
 import { CAMERA_PRESETS, type CameraPreset } from './channel3d/scene'
 
 // Kept out of the first render path: the 2D layer is usable while three.js boots.
@@ -23,9 +22,9 @@ class Fallback3D extends Component<{ fallback: ReactNode; children: ReactNode },
   }
 }
 
-const seg = 'rounded-md px-2.5 py-0.5 text-sm font-semibold'
-const segOn = `${seg} bg-violet-700 text-white`
-const segOff = `${seg} text-slate-700 hover:bg-slate-100`
+const seg = 'rounded-[4px] px-2.5 py-1 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+const segOn = `${seg} bg-ink text-white`
+const segOff = `${seg} text-ink-2 hover:bg-well`
 
 export type ChannelMode = '3d' | '2d'
 
@@ -37,20 +36,23 @@ interface ChannelViewProps {
   preset: CameraPreset
   /** Canvas height in px for the 3D view; the 2D view sizes itself. */
   height?: number
+  /** Viewport controls, overlaid in the channel's corner like a 3D tool's view switches. */
+  controls?: ReactNode
 }
 
 /** Banner plus the 2D or 3D drawing, without a panel: Compare mode stacks two. */
-export function ChannelView({ snap, clock, timeout, mode, preset, height = 250 }: ChannelViewProps) {
+export function ChannelView({ snap, clock, timeout, mode, preset, height = 250, controls }: ChannelViewProps) {
   const timeouts = recentTimeouts(snap)
   const flat = <Channel2D snap={snap} clock={clock} />
   return (
     <div className="relative">
       {/* Overlaid rather than in the header, so the panel never changes height mid-demo. */}
       {timeouts.length > 0 && (
-        <div className="pointer-events-none absolute top-1 left-1/2 z-10 -translate-x-1/2 rounded-md bg-amber-100 px-3 py-1 text-center text-sm font-bold text-amber-900 shadow ring-2 ring-amber-500">
-          ⏰ {timeouts.map((t) => t.text).join(' · ')}
+        <div className="pointer-events-none absolute top-2 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-[4px] border-2 border-amber-500 bg-amber-50 px-3 py-1 text-center text-[15px] font-semibold text-amber-950">
+          ⏰ {timeouts.map((t) => t.text).join('; ')}
         </div>
       )}
+      {controls && <div className="absolute right-2 bottom-2 z-10">{controls}</div>}
       {mode === '3d' ? (
         <Fallback3D fallback={flat}>
           <Suspense fallback={flat}>
@@ -77,7 +79,7 @@ export function ViewToggles({ mode, onMode, preset, onPreset, webgl }: ViewToggl
   return (
     <div className="flex shrink-0 items-center gap-2">
       {mode === '3d' && (
-        <div role="radiogroup" aria-label="Camera" className="flex rounded-lg border border-slate-300 p-0.5">
+        <div role="radiogroup" aria-label="Camera" className="flex rounded-[5px] border border-hair bg-plate p-0.5">
           {CAMERA_PRESETS.map((p) => (
             <button key={p.id} role="radio" aria-checked={preset === p.id} className={preset === p.id ? segOn : segOff} onClick={() => onPreset(p.id)}>
               {p.label}
@@ -85,7 +87,7 @@ export function ViewToggles({ mode, onMode, preset, onPreset, webgl }: ViewToggl
           ))}
         </div>
       )}
-      <div role="radiogroup" aria-label="View" className="flex rounded-lg border border-slate-300 p-0.5">
+      <div role="radiogroup" aria-label="View" className="flex rounded-[5px] border border-hair bg-plate p-0.5">
         <button role="radio" aria-checked={mode === '3d'} disabled={!webgl} className={mode === '3d' ? segOn : segOff} onClick={() => onMode('3d')} title={webgl ? '' : 'WebGL is not available here'}>
           3D
         </button>
@@ -94,21 +96,5 @@ export function ViewToggles({ mode, onMode, preset, onPreset, webgl }: ViewToggl
         </button>
       </div>
     </div>
-  )
-}
-
-export function ChannelPanel({ snap, clock, timeout }: { snap: SimSnapshot; clock: number; timeout: number }) {
-  const [webgl] = useState(hasWebGL)
-  const [mode, setMode] = useState<ChannelMode>(webgl ? '3d' : '2d')
-  const [preset, setPreset] = useState<CameraPreset>('side')
-
-  return (
-    <Panel
-      title="Channel"
-      hint={mode === '3d' ? 'DATA on the upper lane, ACKs return below. Rings are retransmission timers draining; a ring parked on the sender is still waiting for its ACK.' : 'DATA travels to the receiver on the upper lane, ACKs return on the lower lane. The channel decides up front which frames die.'}
-      aside={<ViewToggles mode={mode} onMode={setMode} preset={preset} onPreset={setPreset} webgl={webgl} />}
-    >
-      <ChannelView snap={snap} clock={clock} timeout={timeout} mode={mode} preset={preset} />
-    </Panel>
   )
 }

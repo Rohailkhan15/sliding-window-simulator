@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Tab } from '../ui/Tabs'
 import { C } from '../ui/palette'
 
@@ -13,10 +13,18 @@ interface ConceptsViewProps {
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  // Titles carry their number ("3. Error control"); it is set in the margin
+  // as a large numeral, because the sections really are a reading order.
+  const m = /^(\d+)\.\s*(.*)$/.exec(title)
+  const num = m ? m[1] : ''
+  const text = m ? m[2] : title
   return (
-    <section id={id} className="scroll-mt-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-2 text-xl font-extrabold tracking-tight text-violet-800">{title}</h2>
-      <div className="flex flex-col gap-2.5 text-[17px] leading-relaxed text-slate-800 [&_b]:text-slate-950">{children}</div>
+    <section id={id} className="grid scroll-mt-4 grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 border-t border-hair-soft px-8 py-7 first:border-t-0">
+      <div aria-hidden className="font-expanded pt-0.5 text-right text-[34px] leading-none font-bold text-hair">{num}</div>
+      <div className="min-w-0">
+        <h2 className="mb-3 text-[24px] leading-tight font-semibold text-ink">{text}</h2>
+        <div className="flex max-w-[68ch] flex-col gap-3 text-[18px] leading-[1.6] text-ink-2 [&_b]:font-semibold [&_b]:text-ink">{children}</div>
+      </div>
     </section>
   )
 }
@@ -25,15 +33,16 @@ function Try({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="self-start rounded-lg border border-violet-300 bg-violet-50 px-3 py-1.5 text-sm font-bold text-violet-800 hover:bg-violet-100"
+      className="mt-1 inline-flex items-center gap-2 self-start rounded-[5px] border-2 border-ink px-3 py-1.5 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
     >
-      ▸ {label}
+      <svg aria-hidden viewBox="0 0 12 12" width={11} height={11}><path d="M2 1.2v9.6L10.5 6z" fill="currentColor" /></svg>
+      {label}
     </button>
   )
 }
 
 function Formula({ children }: { children: ReactNode }) {
-  return <div className="self-start rounded-md bg-slate-100 px-3 py-1.5 font-mono text-base text-slate-900">{children}</div>
+  return <div className="self-start rounded-md bg-well px-3 py-1.5 font-mono text-base text-ink">{children}</div>
 }
 
 const TOC = [
@@ -96,17 +105,48 @@ const VIVA: [string, ReactNode][] = [
   ],
 ]
 
+/** Which section is being read: the topmost one whose heading has scrolled into the upper part of the view. */
+function useReadingSection(ids: readonly string[]): string {
+  const [current, setCurrent] = useState<string>(ids[0])
+  useEffect(() => {
+    const seen = new Map<string, boolean>()
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target.id, e.isIntersecting)
+        const first = ids.find((id) => seen.get(id))
+        if (first) setCurrent(first)
+      },
+      { rootMargin: '0px 0px -55% 0px' },
+    )
+    for (const id of ids) {
+      const el = document.getElementById(id)
+      if (el) io.observe(el)
+    }
+    return () => io.disconnect()
+  }, [ids])
+  return current
+}
+
+const TOC_IDS = TOC.map(([id]) => id)
+
 export function ConceptsView({ onTry }: ConceptsViewProps) {
+  const reading = useReadingSection(TOC_IDS)
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-[78rem] gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <nav aria-label="Contents" className="lg:sticky lg:top-0 lg:self-start">
-        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-          <div className="mb-1 text-xs font-bold tracking-wide text-slate-500 uppercase">Contents</div>
+        <div className="border-t-2 border-ink pt-2">
+          <div className="mb-1.5 text-[15px] font-semibold text-ink">Contents</div>
           <ol className="flex flex-col gap-0.5 text-[15px]">
             {TOC.map(([id, label], i) => (
               <li key={id}>
-                <a href={`#${id}`} className="block rounded px-1.5 py-0.5 text-slate-700 hover:bg-violet-50 hover:text-violet-800">
-                  <span className="mr-1 font-mono text-slate-400">{i + 1}.</span>
+                <a
+                  href={`#${id}`}
+                  aria-current={reading === id ? 'location' : undefined}
+                  className={`block rounded-[4px] border-l-2 py-1 pr-1.5 transition-colors ${
+                    reading === id ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-2 hover:bg-plate hover:text-ink'
+                  }`}
+                >
+                  <span className="mr-1.5 inline-block w-5 text-right text-graphite tabular-nums">{i + 1}</span>
                   {label}
                 </a>
               </li>
@@ -115,7 +155,7 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
         </div>
       </nav>
 
-      <div className="flex min-w-0 flex-col gap-4">
+      <article className="min-w-0 rounded-md border border-hair bg-plate">
         <Section id="why" title="1. Why a window at all">
           <p>
             The simplest reliable protocol, <b>stop-and-wait</b>, sends one frame and waits for its ACK. On a link where the round trip is long
@@ -138,7 +178,7 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
           </p>
           <p>
             When the packet at <span className="font-mono">base</span> is acknowledged, the window <b>slides</b> forward and new packets become
-            sendable. On the Simulate tab the violet bracket on the sender strip is that window; watch it jump as ACKs (green) arrive.
+            sendable. On the Simulate tab the dark bracket over the sender row is that window; watch it jump as ACKs (green) arrive.
           </p>
           <Try label="Clean link: the window sliding with no losses" onClick={() => onTry('clean', 'simulate')} />
         </Section>
@@ -200,7 +240,7 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-base">
               <thead>
-                <tr className="border-b-2 border-slate-200 text-sm tracking-wide text-slate-500 uppercase">
+                <tr className="border-b-2 border-hair text-sm text-graphite">
                   <th className="py-1.5 pr-3 font-semibold" />
                   <th className="py-1.5 pr-3 font-semibold">
                     <span className="mr-1.5 inline-block h-3 w-3 rounded-full align-middle" style={{ background: C.gbn }} />
@@ -214,8 +254,8 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
               </thead>
               <tbody>
                 {COMPARE_ROWS.map(([k, g, s]) => (
-                  <tr key={k} className="border-b border-slate-100 align-top">
-                    <th className="py-1.5 pr-3 font-semibold text-slate-900">{k}</th>
+                  <tr key={k} className="border-b border-hair-soft align-top">
+                    <th className="py-1.5 pr-3 font-semibold text-ink">{k}</th>
                     <td className="py-1.5 pr-3">{g}</td>
                     <td className="py-1.5">{s}</td>
                   </tr>
@@ -280,13 +320,13 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
           <dl className="flex flex-col gap-3">
             {VIVA.map(([q, a]) => (
               <div key={q}>
-                <dt className="font-bold text-slate-950">{q}</dt>
-                <dd className="mt-0.5 pl-4 text-slate-800">{a}</dd>
+                <dt className="font-semibold text-ink">{q}</dt>
+                <dd className="mt-1 border-l-2 border-hair pl-4 text-ink-2">{a}</dd>
               </div>
             ))}
           </dl>
         </Section>
-      </div>
+      </article>
     </div>
   )
 }

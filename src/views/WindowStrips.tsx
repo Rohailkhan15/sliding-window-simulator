@@ -1,6 +1,5 @@
 import { motion } from 'motion/react'
 import type { ReceiverSlot, SenderSlot, SimSnapshot } from '../engine/types'
-import { Panel } from '../ui/Panel'
 import { timerRemaining, TIMER_URGENT } from '../sim/frameTiming'
 
 /**
@@ -24,12 +23,12 @@ function Bracket({ from, size, total, label }: BracketProps) {
   // so a paused frame still shows the exact window.
   return (
     <motion.div
-      className="pointer-events-none absolute -top-1 -bottom-1 rounded-lg border-[3px] border-violet-700"
+      className="pointer-events-none absolute -top-1 -bottom-1 rounded-[6px] border-[2.5px] border-ink"
       initial={false}
       animate={{ left: `${(start / total) * 100}%`, width: `${((end - start) / total) * 100}%` }}
       transition={{ type: 'spring', stiffness: 260, damping: 19, mass: 0.9 }}
     >
-      <span className="absolute -top-3 left-1 rounded bg-violet-700 px-1.5 text-xs font-bold leading-5 whitespace-nowrap text-white">
+      <span className="font-condensed absolute -top-[11px] left-1.5 rounded-[3px] bg-ink px-1.5 text-[12px] leading-[18px] font-semibold whitespace-nowrap text-white">
         {label}
       </span>
     </motion.div>
@@ -47,7 +46,7 @@ function Cell({ className, changeKey, compact = false, children }: { className: 
       initial={{ scale: 0.82 }}
       animate={{ scale: 1 }}
       transition={{ type: 'spring', stiffness: 520, damping: 18 }}
-      className={`flex items-center justify-center rounded-md border-2 font-mono font-bold ${compact ? 'h-8 text-base' : 'h-11 text-lg'} ${className}`}
+      className={`flex items-center justify-center rounded-[4px] border-2 font-semibold tabular-nums ${compact ? 'h-8 text-base' : 'h-11 text-lg'} ${className}`}
     >
       {children}
     </motion.div>
@@ -77,7 +76,7 @@ function receiverCellClass(r: ReceiverSlot): string {
 
 const RECEIVER_CAPTION: Record<ReceiverSlot['state'], string> = {
   none: '',
-  delivered: 'deliv.',
+  delivered: 'delivered',
   buffered: 'buffer',
   discarded: 'binned',
 }
@@ -96,10 +95,10 @@ function TimerBar({ slot, clock, timeout }: TimerBarProps) {
   const urgent = fraction < TIMER_URGENT
   return (
     <div className="flex h-5 flex-col items-center justify-center gap-0.5 px-1" title={`timer fires at t=${slot.timerExpiry}`}>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-        <div className={`h-full ${urgent ? 'bg-amber-500' : 'bg-slate-700'}`} style={{ width: `${fraction * 100}%` }} />
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-hair-soft">
+        <div className={`h-full ${urgent ? 'bg-amber-500' : 'bg-ink-2'}`} style={{ width: `${fraction * 100}%` }} />
       </div>
-      <span className={`font-mono text-[11px] leading-none tabular-nums ${urgent ? 'font-bold text-amber-700' : 'text-slate-600'}`}>
+      <span className={`text-[11px] leading-none tabular-nums ${urgent ? 'font-bold text-amber-700' : 'text-graphite'}`}>
         {Math.ceil(remaining)}
       </span>
     </div>
@@ -144,7 +143,7 @@ export function ReceiverRow({ snap, windowSize, compact = false }: Omit<StripPro
             <Cell className={receiverCellClass(r)} changeKey={r.state} compact={compact}>
               {r.seq}
             </Cell>
-            <span className={`text-center text-[11px] font-semibold text-slate-600 ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>{RECEIVER_CAPTION[r.state]}</span>
+            <span className={`font-condensed truncate text-center text-[11px] font-semibold text-graphite ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>{RECEIVER_CAPTION[r.state]}</span>
           </div>
         ))}
       </div>
@@ -155,45 +154,5 @@ export function ReceiverRow({ snap, windowSize, compact = false }: Omit<StripPro
         label={isGBN ? 'expects' : `rcv window N=${windowSize}`}
       />
     </div>
-  )
-}
-
-export function SenderStrip({ snap, clock, windowSize, timeout }: StripProps) {
-  const total = snap.sender.length
-  const usable = Math.max(0, Math.min(snap.base + windowSize, total) - snap.nextSeq)
-  const timerNote = snap.protocol === 'GBN' ? 'one timer, on the oldest unACKed packet' : 'one timer per packet'
-  return (
-    <Panel
-      title="Sender window: flow control"
-      hint={`At most N = ${windowSize} unacknowledged packets. The bracket slides when the oldest is ACKed. Timers: ${timerNote}.`}
-      aside={
-        <div className="shrink-0 text-right font-mono text-sm text-slate-700">
-          base <b className="text-slate-900">{snap.base}</b> · nextSeq <b className="text-slate-900">{snap.nextSeq}</b> · can send <b className="text-slate-900">{usable}</b>
-        </div>
-      }
-    >
-      <SenderRow snap={snap} clock={clock} windowSize={windowSize} timeout={timeout} />
-    </Panel>
-  )
-}
-
-export function ReceiverStrip({ snap, windowSize }: Omit<StripProps, 'clock' | 'timeout'>) {
-  const isGBN = snap.protocol === 'GBN'
-  return (
-    <Panel
-      title="Receiver window"
-      hint={
-        isGBN
-          ? 'Go-Back-N: accepts only the next expected packet. Anything else is thrown away, even if intact.'
-          : `Selective Repeat: buffers out-of-order packets inside its own window of N = ${windowSize}, then delivers in order.`
-      }
-      aside={
-        <div className="shrink-0 font-mono text-sm text-slate-700">
-          expecting <b className="text-slate-900">{snap.rcvBase}</b>
-        </div>
-      }
-    >
-      <ReceiverRow snap={snap} windowSize={windowSize} />
-    </Panel>
   )
 }

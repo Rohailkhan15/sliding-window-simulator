@@ -12,11 +12,12 @@ export const C = {
   retx: '#d97706', // amber-600: retransmission
   lost: '#dc2626', // red-600: lost / discarded
   pending: '#cbd5e1', // slate-300: not yet sent
-  ink: '#0f172a', // slate-900
-  muted: '#64748b', // slate-500
-  line: '#e2e8f0', // slate-200
-  // Brand is violet: blue already means DATA, and red/orange would read as alarms.
-  brand: '#6d28d9', // violet-700
+  ink: '#17202a', // the chrome's ink; matches --color-ink
+  muted: '#56616d', // graphite
+  line: '#dde1e4', // hairline
+  // The brand is ink, not a hue: every hue on screen already means something
+  // (frame state, or which protocol), so the chrome stays out of their way.
+  brand: '#17202a',
   // Protocol identity, for charts and Compare. Deliberately none of the
   // meaning colours above; validated as a pair (CVD ΔE 21, normal ΔE 30).
   gbn: '#0d9488', // teal-600

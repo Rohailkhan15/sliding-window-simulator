@@ -12,6 +12,7 @@
     "package": "npm run check && npm run build && node scripts/package.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "camera-controls": "^3.1.2",

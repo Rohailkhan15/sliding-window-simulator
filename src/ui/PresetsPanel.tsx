@@ -1,55 +1,63 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { SimConfig } from '../engine/types'
 import { matchScenario, SCENARIOS, type Scenario } from '../sim/presets'
-import { Panel } from './Panel'
+import { RailSection } from './Panel'
 
 interface PresetsPanelProps {
   config: SimConfig
   onPick: (s: Scenario) => void
 }
 
+/** What the scenario does to the link, in a few words, so the list reads without clicking. */
+function gist(c: Scenario['config']): string {
+  const parts: string[] = []
+  if (c.lossRate === 0 && c.ackLossRate === 0) parts.push('no loss')
+  else {
+    if (c.lossRate > 0) parts.push(`${Math.round(c.lossRate * 100)}% data loss`)
+    if (c.ackLossRate > 0) parts.push(`${Math.round(c.ackLossRate * 100)}% ACK loss`)
+  }
+  if (c.windowSize !== 4) parts.push(`N = ${c.windowSize}`)
+  if (c.propagationDelay !== 4) parts.push(`delay ${c.propagationDelay}`)
+  return parts.join(', ')
+}
+
 export function PresetsPanel({ config, onPick }: PresetsPanelProps) {
   const active = matchScenario(config)
   return (
-    <Panel title="Scenarios" hint="One click instead of slider-fiddling.">
-      <div className="grid grid-cols-2 gap-1.5">
-        {SCENARIOS.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => onPick(s)}
-            aria-pressed={active?.id === s.id}
-            className={`rounded-md border px-1.5 py-0.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${
-              active?.id === s.id
-                ? 'border-violet-700 bg-violet-700 text-white'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-violet-400 hover:bg-violet-50'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      {/* Fixed height so the sidebar does not jump as notes of different lengths swap in. */}
-      <div className="relative mt-2 h-[5.25rem] overflow-hidden">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={active?.id ?? 'custom'}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
-            className="rounded-md bg-violet-50 px-2 py-1 text-[12.5px] leading-snug text-slate-800 ring-1 ring-violet-200"
-          >
-            {active ? (
-              <>
-                <b className="text-violet-800">Look for: </b>
-                {active.look}
-              </>
-            ) : (
-              <span className="text-slate-600">Custom parameters.</span>
-            )}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-    </Panel>
+    <RailSection title="Scenario" aside={!active && <span className="text-[13px] text-graphite">Custom</span>}>
+      <ul className="flex flex-col">
+        {SCENARIOS.map((s) => {
+          const on = active?.id === s.id
+          return (
+            <li key={s.id}>
+              <button
+                onClick={() => onPick(s)}
+                aria-pressed={on}
+                className={`group flex w-full items-baseline justify-between gap-2 rounded-[4px] px-2 py-1 text-left transition-colors ${
+                  on ? 'bg-ink text-white' : 'text-ink hover:bg-plate'
+                }`}
+              >
+                <span className="text-[15px] font-semibold whitespace-nowrap">{s.label}</span>
+                <span className={`font-condensed truncate text-[13px] ${on ? 'text-white/70' : 'text-graphite'}`}>{gist(s.config)}</span>
+              </button>
+              {/* The note opens under the chosen scenario: it answers the click, and says what to watch for. */}
+              <AnimatePresence initial={false}>
+                {on && (
+                  <motion.p
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
+                  >
+                    <span className="mt-1 mb-1.5 block border-l-2 border-ink pl-2.5 text-[13.5px] leading-snug text-ink-2">{s.look}</span>
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </li>
+          )
+        })}
+      </ul>
+    </RailSection>
   )
 }

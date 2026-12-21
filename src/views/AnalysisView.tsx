@@ -4,7 +4,6 @@ import { sweepLossRate, theoreticalUtilisation } from '../engine/analysis'
 import { sweepAckLossRate } from '../sim/ackSweep'
 import { LineChart, type Series } from '../ui/LineChart'
 import { C } from '../ui/palette'
-import { Panel } from '../ui/Panel'
 
 const pct = (v: number) => `${Math.round(v * 100)}%`
 const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`
@@ -37,30 +36,35 @@ export function AnalysisView({ config }: { config: SimConfig }) {
   const p20 = at(0.2)
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
-      <Panel
-        title="Analysis: what happens as the channel gets worse"
-        hint={`Each point is the average of 6 complete runs (seeds ${seed}, ${seed + 101}, … ${seed + 505}) with N = ${windowSize}, ${totalPackets} packets, delay ${propagationDelay}, timeout ${timeout}. Change those on the left; the charts recompute.`}
-        aside={
-          <button
-            onClick={() => setShowTable((s) => !s)}
-            className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-          >
-            {showTable ? 'Hide data table' : 'Show data table'}
-          </button>
-        }
-      >
-        {p20 && (
-          <p className="text-base text-slate-800">
-            At <b>20% data loss</b>, Selective Repeat delivers with <b className="font-mono">{pct1(p20.srEfficiency)}</b> efficiency against Go-Back-N's{' '}
-            <b className="font-mono">{pct1(p20.gbnEfficiency)}</b>, and finishes at tick <b className="font-mono">{ticks(p20.srTime)}</b> instead of{' '}
-            <b className="font-mono">{ticks(p20.gbnTime)}</b>.
+    <div className="flex min-w-0 flex-col gap-4 xl:overflow-y-auto xl:pr-1 [&>*]:shrink-0">
+      {/* The finding first, as a headline: the charts below are the evidence for it. */}
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="max-w-[68ch]">
+          {p20 && (
+            <h2 className="text-[26px] leading-[1.25] font-semibold text-ink">
+              At 20% data loss Selective Repeat runs at {pct1(p20.srEfficiency)} efficiency and finishes by tick {ticks(p20.srTime)};{' '}
+              {/* Non-breaking hyphens: the protocol name must never split across lines. */}
+              Go‑Back‑N manages {pct1(p20.gbnEfficiency)} and needs until tick {ticks(p20.gbnTime)}.
+            </h2>
+          )}
+          <p className="mt-2 text-[14px] leading-snug text-graphite">
+            Every point averages 6 complete runs (seeds {seed} to {seed + 505}) with N = {windowSize}, {totalPackets} packets, delay {propagationDelay} and
+            timeout {timeout}. Change those on the left and the charts recompute.
           </p>
-        )}
+        </div>
+        <button
+          onClick={() => setShowTable((s) => !s)}
+          aria-expanded={showTable}
+          className="shrink-0 rounded-[5px] border border-hair bg-plate px-3 py-1.5 text-[14px] font-semibold text-ink hover:border-ink"
+        >
+          {showTable ? 'Hide the numbers' : 'Show the numbers'}
+        </button>
+      </header>
+      <div>
         {showTable && (
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-right font-mono text-sm tabular-nums">
-              <thead className="text-xs tracking-wide text-slate-500 uppercase">
+          <div className="overflow-x-auto rounded-md border border-hair bg-plate px-4 py-2">
+            <table className="w-full text-right text-sm tabular-nums">
+              <thead className="text-[13px] text-graphite">
                 <tr>
                   <th className="py-1 text-left font-semibold">Data loss</th>
                   <th className="py-1 font-semibold">GBN eff.</th>
@@ -76,7 +80,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
               </thead>
               <tbody>
                 {dataSweep.map((p, i) => (
-                  <tr key={p.lossRate} className="border-t border-slate-100">
+                  <tr key={p.lossRate} className="border-t border-hair-soft">
                     <td className="py-1 text-left">{pct(p.lossRate)}</td>
                     <td>{pct1(p.gbnEfficiency)}</td>
                     <td>{pct1(p.srEfficiency)}</td>
@@ -84,7 +88,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
                     <td>{pct1(p.srUtilisation)}</td>
                     <td>{ticks(p.gbnTime)}</td>
                     <td>{ticks(p.srTime)}</td>
-                    <td className="border-l border-slate-200">{pct(ackSweep[i].ackLossRate)}</td>
+                    <td className="border-l border-hair">{pct(ackSweep[i].ackLossRate)}</td>
                     <td>{pct1(ackSweep[i].gbnEfficiency)}</td>
                     <td>{pct1(ackSweep[i].srEfficiency)}</td>
                   </tr>
@@ -93,9 +97,9 @@ export function AnalysisView({ config }: { config: SimConfig }) {
             </table>
           </div>
         )}
-      </Panel>
+      </div>
 
-      <div className="grid gap-3 2xl:grid-cols-2">
+      <div className="grid gap-4 2xl:grid-cols-2">
         <LineChart
           title="Efficiency vs data loss"
           takeaway="Both fall, but GBN falls faster: every loss costs it a whole window of resends."

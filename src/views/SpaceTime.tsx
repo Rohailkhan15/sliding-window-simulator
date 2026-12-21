@@ -51,13 +51,13 @@ function FrameLine({ f, clock }: { f: Frame; clock: number }) {
     <g>
       <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={colour} strokeWidth={2.5} strokeDasharray={f.lost ? '6 4' : undefined} />
       {f.kind === 'DATA' && (
-        <text x={x1 + 2} y={y1 - 6} fontSize={12} fontWeight={700} fill={colour} fontFamily="ui-monospace, monospace">
+        <text x={x1 + 2} y={y1 - 6} fontSize={12} fontWeight={700} fill={colour}>
           {f.seq}
         </text>
       )}
       {/* ACK labels sit below the sender line, DATA labels above it, so the two never collide. */}
       {f.kind === 'ACK' && clock >= f.arriveTime && !f.lost && (
-        <text x={x2} y={y2 + 15} textAnchor="middle" fontSize={11} fontWeight={700} fill={colour} fontFamily="ui-monospace, monospace">
+        <text x={x2} y={y2 + 15} textAnchor="middle" fontSize={11} fontWeight={700} fill={colour}>
           A{f.seq}
         </text>
       )}
@@ -93,13 +93,13 @@ export function SpaceTime({ snap, clock }: SpaceTimeProps) {
   return (
     <Panel
       title="Space-time diagram"
-      hint="Each slanted line is one frame. Dashed red ending in ✕ = destroyed. Amber = retransmission. ⏰ = timer expired."
+      hint="Time runs left to right; each slanted line is one frame crossing the link. A dashed red line ending in ✕ was destroyed, amber is a retransmission, and ⏰ marks an expired timer."
     >
       <div className="flex">
       {/* Pinned outside the scroller so the axis names survive a long run. */}
       <svg className="block shrink-0" width={LABEL_W} height={H} aria-hidden>
-        <text x={4} y={SENDER_Y + 5} fontSize={15} fontWeight={800} fill={C.ink}>Sender</text>
-        <text x={4} y={RECEIVER_Y + 5} fontSize={15} fontWeight={800} fill={C.ink}>Receiver</text>
+        <text x={0} y={SENDER_Y + 5} fontSize={15} fontWeight={600} fill={C.ink}>Sender</text>
+        <text x={0} y={RECEIVER_Y + 5} fontSize={15} fontWeight={600} fill={C.ink}>Receiver</text>
       </svg>
       <div ref={scrollRef} className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
         <svg className="block" width={width} height={H} role="img" aria-label="Space-time diagram of every frame sent">
@@ -107,26 +107,26 @@ export function SpaceTime({ snap, clock }: SpaceTimeProps) {
           {Array.from({ length: Math.floor(ticks / 5) + 1 }, (_, i) => i * 5).map((t) => (
             <g key={t}>
               <line x1={tx(t)} y1={SENDER_Y} x2={tx(t)} y2={RECEIVER_Y} stroke={C.line} strokeWidth={1} />
-              <text x={tx(t)} y={H - 6} textAnchor="middle" fontSize={11} fill={C.muted} fontFamily="ui-monospace, monospace">{t}</text>
+              <text x={tx(t)} y={H - 6} textAnchor="middle" fontSize={11} fill={C.muted}>{t}</text>
             </g>
           ))}
 
           {/* the two timelines */}
-          <line x1={PAD_L} y1={SENDER_Y} x2={width - PAD_R / 2} y2={SENDER_Y} stroke={C.ink} strokeWidth={3} />
-          <line x1={PAD_L} y1={RECEIVER_Y} x2={width - PAD_R / 2} y2={RECEIVER_Y} stroke={C.ink} strokeWidth={3} />
+          <line x1={PAD_L} y1={SENDER_Y} x2={width - PAD_R / 2} y2={SENDER_Y} stroke={C.ink} strokeWidth={2} />
+          <line x1={PAD_L} y1={RECEIVER_Y} x2={width - PAD_R / 2} y2={RECEIVER_Y} stroke={C.ink} strokeWidth={2} />
 
           {snap.history.map((f) => <FrameLine key={f.id} f={f} clock={clock} />)}
 
           {timeouts.map((e) => (
             <g key={e.id} transform={`translate(${tx(e.time)}, ${SENDER_Y})`}>
-              <circle r={9} fill="#fef3c7" stroke={C.retx} strokeWidth={2.5} />
+              <circle r={9} fill="#fffbeb" stroke={C.retx} strokeWidth={2.5} />
               <text y={-13} textAnchor="middle" fontSize={13}>⏰</text>
             </g>
           ))}
 
           {/* now */}
-          <line x1={nowX} y1={SENDER_Y - 22} x2={nowX} y2={RECEIVER_Y + 12} stroke={C.brand} strokeWidth={2} />
-          <text x={nowX} y={SENDER_Y - 25} textAnchor="middle" fontSize={11} fontWeight={800} fill={C.brand}>now</text>
+          <line x1={nowX} y1={SENDER_Y - 22} x2={nowX} y2={RECEIVER_Y + 12} stroke={C.ink} strokeWidth={2} strokeDasharray="4 3" />
+          <text x={nowX} y={SENDER_Y - 25} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.ink}>now</text>
         </svg>
       </div>
       </div>
