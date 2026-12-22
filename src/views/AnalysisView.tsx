@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { SimConfig } from '../engine/types'
 import { sweepLossRate, theoreticalUtilisation } from '../engine/analysis'
 import { sweepAckLossRate } from '../sim/ackSweep'
@@ -17,7 +17,14 @@ function pair(gbn: number[], sr: number[]): Series[] {
   ]
 }
 
-export function AnalysisView({ config }: { config: SimConfig }) {
+interface AnalysisViewProps {
+  config: SimConfig
+  /** The two control cards, placed here because they share rows with the charts. */
+  scenario: ReactNode
+  params: ReactNode
+}
+
+export function AnalysisView({ config, scenario, params }: AnalysisViewProps) {
   const [showTable, setShowTable] = useState(false)
   const { totalPackets, windowSize, propagationDelay, timeout, seed } = config
 
@@ -37,7 +44,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
   const p20 = at(0.2)
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <>
       {/* The finding first, as a headline: the charts below are the evidence for it. */}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-primary bg-primary-container p-5 text-white">
         <div className="max-w-3xl flex-1 basis-[28rem]">
@@ -97,7 +104,12 @@ export function AnalysisView({ config }: { config: SimConfig }) {
           </div>
         )}
 
-      <div className="grid items-stretch gap-5 xl:grid-cols-2">
+      {/*
+        1280+: controls | chart | chart, twice, both rows the same height.
+        1024-1279: each control card sits beside one chart; the last two pair up below.
+      */}
+      <div className="grid flex-1 gap-5 lg:grid-cols-[17.25rem_minmax(0,1fr)] xl:auto-rows-fr xl:grid-cols-[17.25rem_minmax(0,1fr)_minmax(0,1fr)]">
+        {scenario}
         <LineChart
           title="Efficiency vs data loss"
           takeaway="GBN falls faster because each loss resends a whole window."
@@ -110,6 +122,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
           yMax={1}
         />
         <LineChart
+          className="lg:max-xl:order-1"
           title="Completion time vs data loss"
           takeaway="The more loss, the further SR pulls ahead."
           xs={xs}
@@ -119,9 +132,11 @@ export function AnalysisView({ config }: { config: SimConfig }) {
           xLabel="Data loss rate"
           yLabel="Ticks to deliver all"
         />
+        {params}
+        <div className="contents lg:max-xl:order-1 lg:max-xl:col-span-2 lg:max-xl:grid lg:max-xl:grid-cols-2 lg:max-xl:gap-5">
         <LineChart
           title="Link utilisation vs data loss"
-          takeaway="Nearly the same for both: the window size decides it, not the protocol."
+          takeaway="The window size decides it, not the protocol."
           xs={xs}
           series={pair(dataSweep.map((p) => p.gbnUtilisation), dataSweep.map((p) => p.srUtilisation))}
           xFormat={pct}
@@ -142,7 +157,8 @@ export function AnalysisView({ config }: { config: SimConfig }) {
           yLabel="Delivered ÷ frames sent"
           yMax={1}
         />
+        </div>
       </div>
-    </div>
+    </>
   )
 }

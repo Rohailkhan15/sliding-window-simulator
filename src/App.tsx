@@ -20,6 +20,9 @@ import { CompareView } from './views/CompareView'
 import { AnalysisView } from './views/AnalysisView'
 import { ConceptsView } from './views/ConceptsView'
 
+const LIVE_GRID =
+  'grid flex-1 gap-5 p-5 lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)_18rem] 2xl:grid-cols-[17.25rem_minmax(0,1fr)_20rem]'
+
 export default function App() {
   const [tab, setTab] = useState<Tab>('simulate')
   const [config, setConfig] = useState<SimConfig>(DEFAULT_CONFIG)
@@ -60,6 +63,9 @@ export default function App() {
     show(target)
   }
 
+  const scenario = <PresetsPanel config={config} onPick={(s) => setConfig((c) => ({ ...s.config, protocol: c.protocol }))} />
+  const params = <ParamsPanel config={config} onChange={(k, v) => update(k, v)} swept={tab === 'analysis'} />
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-6 xl:grid xl:grid-cols-[1fr_auto_1fr] gap-y-2 border-b border-primary-container bg-primary px-6 py-2.5 text-white">
@@ -77,44 +83,38 @@ export default function App() {
 
       {tab === 'simulate' && <Hero onCompare={() => show('compare')} />}
 
-      {tab === 'concepts' ? (
-        <main className="flex-1 p-6">
+      {tab === 'concepts' && (
+        <main className="flex-1 p-5">
           <ConceptsView onTry={tryScenario} />
         </main>
-      ) : (
-        <main
-          className={`grid flex-1 items-start gap-5 p-5 ${
-            // 1024-1279 (older projectors): two columns, readouts under the stage.
-            // 1280-1535: three columns with slimmer rails. 1536+: the design's own widths.
-            tab === 'analysis'
-              ? 'lg:grid-cols-[17.25rem_minmax(0,1fr)]'
-              : 'lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)_18rem] 2xl:grid-cols-[17.25rem_minmax(0,1fr)_20rem]'
-          }`}
-        >
-          <aside aria-label="Controls" className="flex flex-col gap-5 lg:max-xl:row-span-2">
-            <PresetsPanel config={config} onPick={(s) => setConfig((c) => ({ ...s.config, protocol: c.protocol }))} />
-            <ParamsPanel config={config} onChange={(k, v) => update(k, v)} swept={tab === 'analysis'} />
-          </aside>
+      )}
 
-          {tab === 'simulate' && snap && (
-            <>
-              <div className="flex min-w-0 flex-col gap-4">
-                <ProtocolBar value={config.protocol} onChange={(p) => update('protocol', p)} />
-                <Apparatus snap={snap} clock={sim.clock} config={config} {...view} />
-                <SpaceTime snap={snap} clock={sim.clock} />
-              </div>
-              <aside aria-label="Readouts" className="flex min-w-0 flex-col gap-5">
-                <Measurements snap={snap} config={config} />
-                <EventLog events={snap.events} tick={snap.time} />
-              </aside>
-            </>
-          )}
+      {tab === 'analysis' && (
+        <main className="flex flex-1 flex-col gap-5 p-5">
+          <AnalysisView config={config} scenario={scenario} params={params} />
+        </main>
+      )}
 
-          {comparing && sim.snapshots.length === 2 && (
-            <CompareView gbn={sim.snapshots[0]} sr={sim.snapshots[1]} clock={sim.clock} config={config} view={view} />
-          )}
+      {/*
+        Simulate and Compare share one grid of cards: a bar across the top, then
+        rows whose cards all start and end together. DOM order is the three-column
+        order; at 1024-1279 the readouts take order-1 and form a row of their own.
+      */}
+      {tab === 'simulate' && snap && (
+        <main className={`${LIVE_GRID} xl:grid-rows-[auto_auto_1fr]`}>
+          <ProtocolBar value={config.protocol} onChange={(p) => update('protocol', p)} />
+          {scenario}
+          <Apparatus snap={snap} clock={sim.clock} config={config} {...view} />
+          <Measurements snap={snap} config={config} />
+          {params}
+          <SpaceTime snap={snap} clock={sim.clock} />
+          <EventLog events={snap.events} tick={snap.time} />
+        </main>
+      )}
 
-          {tab === 'analysis' && <AnalysisView config={config} />}
+      {comparing && sim.snapshots.length === 2 && (
+        <main className={`${LIVE_GRID} xl:grid-rows-[auto_1fr_1fr]`}>
+          <CompareView gbn={sim.snapshots[0]} sr={sim.snapshots[1]} clock={sim.clock} config={config} view={view} scenario={scenario} params={params} />
         </main>
       )}
 

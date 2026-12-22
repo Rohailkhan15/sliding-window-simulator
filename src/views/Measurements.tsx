@@ -2,7 +2,6 @@ import { motion } from 'motion/react'
 import type { SimConfig, SimSnapshot } from '../engine/types'
 import { efficiency, utilisation } from '../engine/types'
 import { theoreticalUtilisation } from '../engine/analysis'
-import { RailCard } from '../ui/Panel'
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 
@@ -25,7 +24,7 @@ interface RowProps {
 
 function Row({ label, value, dot, note }: RowProps) {
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 py-2">
+    <div className="grid flex-1 grid-cols-[1fr_auto] content-center items-center gap-x-2 py-2">
       <dt className="flex items-center gap-2 text-body-md">
         {dot && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />}
         {label}
@@ -45,9 +44,9 @@ export function Measurements({ snap, config }: { snap: SimSnapshot; config: SimC
   const theory = theoreticalUtilisation(config.windowSize, config.propagationDelay)
 
   return (
-    <>
-      {/* Efficiency is the figure that separates the protocols, so it alone gets the dark card. */}
-      <section className="flex flex-col gap-3 rounded-md border border-primary bg-primary-container p-5 text-white">
+    <section aria-label="Measurements" className="card flex min-w-0 flex-col overflow-hidden lg:max-xl:order-1">
+      {/* Efficiency is the figure that separates the protocols, so it alone sits on dark. */}
+      <div className="flex flex-col gap-3 bg-primary-container p-4 text-white">
         <header className="flex flex-wrap items-baseline justify-between gap-x-2">
           <h2 className="text-label-sm tracking-wider uppercase">Efficiency</h2>
           <span className="font-mono text-mono-sm tracking-tight">
@@ -61,18 +60,16 @@ export function Measurements({ snap, config }: { snap: SimSnapshot; config: SimC
           <motion.div className="h-full rounded-full bg-inverse-primary" initial={false} animate={{ width: `${eff * 100}%` }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }} />
         </div>
         <p className="text-body-md">Packets delivered ÷ data frames sent.</p>
-      </section>
+      </div>
 
-      <RailCard title="Measurements">
-        <dl className="-my-2 flex flex-col divide-y divide-outline-variant">
-          <Row label="Data frames sent" value={String(s.dataSent)} dot="bg-packet-data" />
-          <Row label="Retransmissions" value={String(s.retransmissions)} dot="bg-packet-retransmit" />
-          <Row label="Timeouts" value={String(s.timeouts)} />
-          <Row label="Data lost" value={String(s.dataLost)} dot="bg-packet-lost" />
-          <Row label="Good frames discarded" value={String(s.discarded)} />
-          <Row label="Link utilisation" value={elapsed > 0 ? pct(utilisation(s, elapsed)) : '–'} note={`Ceiling N/(1+2a) = ${pct(theory)}`} />
-        </dl>
-      </RailCard>
-    </>
+      <dl className="flex flex-1 flex-col divide-y divide-outline-variant px-4 py-1">
+        <Row label="Data frames sent" value={String(s.dataSent)} dot="bg-packet-data" />
+        <Row label="Retransmissions" value={String(s.retransmissions)} dot="bg-packet-retransmit" />
+        <Row label="Timeouts" value={String(s.timeouts)} />
+        <Row label="Data lost" value={String(s.dataLost)} dot="bg-packet-lost" />
+        <Row label="Good frames discarded" value={String(s.discarded)} />
+        <Row label="Link utilisation" value={elapsed > 0 ? pct(utilisation(s, elapsed)) : '–'} note={`Ceiling N/(1+2a) = ${pct(theory)}`} />
+      </dl>
+    </section>
   )
 }

@@ -15,7 +15,7 @@ const RULES: Record<Protocol, string> = {
 /** Protocol choice, with the rule that choice puts in force stated beside it. */
 export function ProtocolBar({ value, onChange }: { value: Protocol; onChange: (p: Protocol) => void }) {
   return (
-    <div className="card flex flex-wrap items-center gap-x-5 gap-y-3 p-4">
+    <div className="card flex flex-wrap items-center gap-x-5 gap-y-3 p-4 lg:col-span-full">
       <div role="radiogroup" aria-label="Protocol" className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-high p-1">
         {(['GBN', 'SR'] as const).map((p) => (
           <button
@@ -70,7 +70,7 @@ export function Apparatus({ snap, clock, config, mode, onMode, preset, onPreset,
   const facts = 'font-mono text-mono-sm text-on-surface-variant'
 
   return (
-    <section className={`card flex flex-col ${compact ? 'gap-2 p-4' : 'gap-4 p-5'}`} aria-label={`${PROTOCOL_NAME[snap.protocol]} channel`}>
+    <section className={`card flex min-w-0 flex-col ${compact ? 'gap-2 p-4' : 'gap-4 p-5'}`} aria-label={`${PROTOCOL_NAME[snap.protocol]} channel`}>
       {heading}
 
       <div className={row}>
@@ -91,7 +91,7 @@ export function Apparatus({ snap, clock, config, mode, onMode, preset, onPreset,
         timeout={config.timeout}
         mode={mode}
         preset={preset}
-        height={compact ? 160 : 260}
+        minHeight={compact ? 160 : 260}
         controls={!compact && <ViewToggles mode={mode} onMode={onMode} preset={preset} onPreset={onPreset} webgl={webgl} />}
       />
 

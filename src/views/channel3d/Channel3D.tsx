@@ -51,17 +51,19 @@ interface Channel3DProps {
   clock: number
   preset: CameraPreset
   timeout: number
-  height: number
+  minHeight: number
 }
 
-export default function Channel3D({ snap, clock, preset, timeout, height }: Channel3DProps) {
+export default function Channel3D({ snap, clock, preset, timeout, minHeight }: Channel3DProps) {
   const visible = snap.history.map((f) => ({ f, phase: phaseAt(f, clock) }))
   const queued = queuedCount(snap, clock)
   const alarm = recentTimeouts(snap).length > 0
 
   return (
-    <div style={{ height }} className="w-full" aria-label="3D view of frames travelling between sender and receiver" role="img">
+    <div style={{ minHeight }} className="relative w-full flex-1" aria-label="3D view of frames travelling between sender and receiver" role="img">
       {/* Render on demand: a paused simulation costs no GPU time, which matters on integrated graphics. */}
+      {/* Absolute, so the canvas follows its box and never holds it open. */}
+      <div className="absolute inset-0">
       <Canvas frameloop="demand" dpr={[1, 1.75]} camera={{ fov: CAMERA_FOV, position: presetPosition(CAMERA_PRESETS[0], 3), near: 0.1, far: 120 }} gl={{ antialias: true }}>
         <color attach="background" args={['#ffffff']} />
         <hemisphereLight args={['#ffffff', '#cbd5e1', 1.1]} />
@@ -84,6 +86,7 @@ export default function Channel3D({ snap, clock, preset, timeout, height }: Chan
 
         <CameraRig preset={preset} />
       </Canvas>
+      </div>
     </div>
   )
 }

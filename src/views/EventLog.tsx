@@ -33,8 +33,10 @@ interface EventLogProps {
 export function EventLog({ events, tick, aside }: EventLogProps) {
   const rows = events.slice(-SHOWN).reverse()
   return (
-    <RailCard title="Event trace" aside={aside ?? <span className="text-label-sm text-on-surface-variant">newest first</span>}>
-      <ol tabIndex={0} aria-label="Event trace, newest first" className="flex max-h-[24rem] flex-col gap-2 overflow-y-auto">
+    <RailCard title="Event trace" className="lg:max-xl:order-1" aside={aside ?? <span className="text-label-sm text-on-surface-variant">newest first</span>}>
+      {/* The list is lifted out of flow: it scrolls inside the row's height and never stretches it. */}
+      <div className="relative min-h-[18rem] flex-1">
+      <ol tabIndex={0} aria-label="Event trace, newest first" className="absolute inset-0 flex flex-col gap-2 overflow-y-auto">
         {rows.length === 0 && <li className="text-body-md text-on-surface-variant">Press Play or Step one tick to start the run.</li>}
         {rows.map((e) => (
           <motion.li
@@ -51,6 +53,7 @@ export function EventLog({ events, tick, aside }: EventLogProps) {
           </motion.li>
         ))}
       </ol>
+      </div>
     </RailCard>
   )
 }

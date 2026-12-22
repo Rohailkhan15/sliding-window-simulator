@@ -1,5 +1,6 @@
 import { useId, useState, type PointerEvent } from 'react'
 import { C } from './palette'
+import { useSize } from './useSize'
 
 /**
  * A small SVG line chart. Two protocol series at most, one y-axis, recessive
@@ -33,13 +34,10 @@ interface LineChartProps {
   yMax?: number
   /** A horizontal reference line, such as the theoretical ceiling. */
   reference?: { y: number; label: string }
+  className?: string
 }
 
-const W = 640
-const H = 240
 const M = { l: 52, r: 48, t: 12, b: 40 }
-const PW = W - M.l - M.r
-const PH = H - M.t - M.b
 
 function niceTicks(min: number, max: number, count = 5): number[] {
   const span = max - min || 1
@@ -59,8 +57,12 @@ function Marker({ kind, x, y, color }: { kind: Series['marker']; x: number; y: n
   )
 }
 
-export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabel, xLabel, yMin = 0, yMax, reference }: LineChartProps) {
+export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabel, xLabel, yMin = 0, yMax, reference, className = '' }: LineChartProps) {
   const clipId = useId()
+  // Drawn at the card's real size, so text stays 12px and rows of charts end level.
+  const [plotRef, { w: W, h: H }] = useSize<HTMLDivElement>({ w: 640, h: 240 })
+  const PW = Math.max(1, W - M.l - M.r)
+  const PH = Math.max(1, H - M.t - M.b)
   const [hover, setHover] = useState<number | null>(null)
   const top = yMax ?? Math.max(...series.flatMap((s) => s.values), reference?.y ?? 0) * 1.08
   const ticks = niceTicks(yMin, top)
@@ -82,7 +84,7 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
   }
 
   return (
-    <figure className="card flex flex-col gap-3 p-5">
+    <figure className={`card flex min-w-0 flex-col gap-3 p-5 ${className}`}>
       <figcaption className="flex flex-col gap-1">
         <h3 className="font-display text-headline-md">{title}</h3>
         <p className="text-body-md text-on-surface-variant">{takeaway}</p>
@@ -106,9 +108,8 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
         )}
       </div>
 
-      {/* mt-auto: neighbours with longer captions still line their plots up. */}
-      <div className="relative mt-auto rounded border border-outline-variant bg-surface-lowest p-2">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${title}. ${takeaway}`}>
+      <div ref={plotRef} className="relative min-h-[15rem] flex-1 rounded border border-outline-variant bg-surface-lowest">
+        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" role="img" aria-label={`${title}. ${takeaway}`}>
           <defs>
             <clipPath id={clipId}><rect x={M.l} y={M.t - 6} width={PW} height={PH + 12} /></clipPath>
           </defs>

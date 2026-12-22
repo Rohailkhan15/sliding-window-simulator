@@ -48,7 +48,7 @@ Start on **Simulate**, scenario **Default**, protocol **Go-Back-N**, tick 0.
 ### Part C: Selective Repeat on the same channel (≈2 min)
 
 8. Click **Compare**. Both protocols, one clock, one seed. Press **R**, then step.
-9. Ticks **12 and 15**: the same packets, 5 and 6, die in both lanes. Point at **Same channel for both**:
+9. Ticks **12 and 15**: the same packets, 5 and 6, die in both lanes. Point at **Lost on first try** in the scoreboard:
    the lists match. *"Loss is a hash of the frame's identity, so the comparison is fair."*
 10. Tick **17**: GBN bins seq 7, SR **buffers** it (dashed blue). Tick 23: same for seq 8.
 11. Tick **25**: SR's timer for seq 5 fires and resends **only seq 5**. Tick 26: only seq 6.

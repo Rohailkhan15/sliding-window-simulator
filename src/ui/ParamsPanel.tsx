@@ -56,7 +56,7 @@ export function ParamsPanel({ config, onChange, swept = false }: ParamsPanelProp
     })
   return (
     <RailCard title="Parameters" note={swept && 'The charts cover every loss rate.'}>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-1 flex-col justify-between gap-3">
         {!swept && faders(LOSS)}
         {faders(TUNING)}
         <div className="grid grid-cols-2 gap-3 border-t border-outline-variant pt-3">{faders(RUN, true)}</div>

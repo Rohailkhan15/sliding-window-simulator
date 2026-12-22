@@ -33,23 +33,23 @@ interface ChannelViewProps {
   timeout: number
   mode: ChannelMode
   preset: CameraPreset
-  /** Canvas height in px for the 3D view; the 2D view sizes itself. */
-  height?: number
+  /** Least height in px of the 3D view; it grows to fill its card. */
+  minHeight?: number
   /** Viewport controls, overlaid in the channel's corner like a 3D tool's view switches. */
   controls?: ReactNode
 }
 
 /** Banner plus the 2D or 3D drawing, without a panel: Compare mode stacks two. */
-export function ChannelView({ snap, clock, timeout, mode, preset, height = 250, controls }: ChannelViewProps) {
+export function ChannelView({ snap, clock, timeout, mode, preset, minHeight = 250, controls }: ChannelViewProps) {
   const timeouts = recentTimeouts(snap)
   // The flat drawing fills its frame edge to edge, so there the controls get their own strip.
   const flat = (
-    <div className={`p-2 ${controls ? 'pb-14' : ''}`}>
+    <div className={`my-auto p-2 ${controls ? 'pb-14' : ''}`}>
       <Channel2D snap={snap} clock={clock} />
     </div>
   )
   return (
-    <div className="relative overflow-hidden rounded-md border-2 border-outline-variant bg-surface-lowest">
+    <div className="relative flex flex-1 flex-col overflow-hidden rounded-md border-2 border-outline-variant bg-surface-lowest">
       {/* Overlaid rather than in the header, so the panel never changes height mid-demo. */}
       {timeouts.length > 0 && (
         <div className="pointer-events-none absolute top-2 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded border-2 border-packet-retransmit bg-surface-lowest px-3 py-1 text-center text-[15px] font-semibold text-on-surface">
@@ -60,7 +60,7 @@ export function ChannelView({ snap, clock, timeout, mode, preset, height = 250, 
       {mode === '3d' ? (
         <Fallback3D fallback={flat}>
           <Suspense fallback={flat}>
-            <Channel3D snap={snap} clock={clock} preset={preset} timeout={timeout} height={height} />
+            <Channel3D snap={snap} clock={clock} preset={preset} timeout={timeout} minHeight={minHeight} />
           </Suspense>
         </Fallback3D>
       ) : (
