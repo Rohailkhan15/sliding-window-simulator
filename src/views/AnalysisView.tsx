@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { SimConfig } from '../engine/types'
 import { sweepLossRate, theoreticalUtilisation } from '../engine/analysis'
 import { sweepAckLossRate } from '../sim/ackSweep'
+import { Icon } from '../ui/icons'
 import { LineChart, type Series } from '../ui/LineChart'
 import { C } from '../ui/palette'
 
@@ -36,18 +37,18 @@ export function AnalysisView({ config }: { config: SimConfig }) {
   const p20 = at(0.2)
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 xl:overflow-y-auto xl:pr-1 [&>*]:shrink-0">
+    <div className="flex min-w-0 flex-col gap-5">
       {/* The finding first, as a headline: the charts below are the evidence for it. */}
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <div className="max-w-[68ch]">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-primary bg-primary-container p-5 text-white">
+        <div className="max-w-3xl flex-1 basis-[28rem]">
           {p20 && (
-            <h2 className="text-[26px] leading-[1.25] font-semibold text-ink">
+            <h2 className="font-display text-headline-lg text-balance">
               At 20% data loss Selective Repeat runs at {pct1(p20.srEfficiency)} efficiency and finishes by tick {ticks(p20.srTime)};{' '}
               {/* Non-breaking hyphens: the protocol name must never split across lines. */}
               Go‑Back‑N manages {pct1(p20.gbnEfficiency)} and needs until tick {ticks(p20.gbnTime)}.
             </h2>
           )}
-          <p className="mt-2 text-[14px] leading-snug text-graphite">
+          <p className="mt-1.5 text-body-md">
             Every point averages 6 complete runs (seeds {seed} to {seed + 505}) with N = {windowSize}, {totalPackets} packets, delay {propagationDelay} and
             timeout {timeout}. Change those on the left and the charts recompute.
           </p>
@@ -55,40 +56,40 @@ export function AnalysisView({ config }: { config: SimConfig }) {
         <button
           onClick={() => setShowTable((s) => !s)}
           aria-expanded={showTable}
-          className="shrink-0 rounded-[5px] border border-hair bg-plate px-3 py-1.5 text-[14px] font-semibold text-ink hover:border-ink"
+          className="inline-flex shrink-0 items-center gap-2 rounded bg-surface-lowest px-4 py-2.5 text-label-lg text-primary transition-colors hover:bg-surface-low focus-visible:outline-white"
         >
+          <Icon name="table" />
           {showTable ? 'Hide the numbers' : 'Show the numbers'}
         </button>
       </header>
-      <div>
         {showTable && (
-          <div className="overflow-x-auto rounded-md border border-hair bg-plate px-4 py-2">
-            <table className="w-full text-right text-sm tabular-nums">
-              <thead className="text-[13px] text-graphite">
+          <div className="card overflow-x-auto p-4">
+            <table className="w-full text-right font-mono text-mono-sm">
+              <thead className="font-sans text-label-sm text-on-surface-variant">
                 <tr>
-                  <th className="py-1 text-left font-semibold">Data loss</th>
-                  <th className="py-1 font-semibold">GBN eff.</th>
-                  <th className="py-1 font-semibold">SR eff.</th>
-                  <th className="py-1 font-semibold">GBN util.</th>
-                  <th className="py-1 font-semibold">SR util.</th>
-                  <th className="py-1 font-semibold">GBN ticks</th>
-                  <th className="py-1 font-semibold">SR ticks</th>
-                  <th className="py-1 font-semibold">ACK loss</th>
-                  <th className="py-1 font-semibold">GBN eff.</th>
-                  <th className="py-1 font-semibold">SR eff.</th>
+                  <th className="py-1.5 text-left font-semibold">Data loss</th>
+                  <th className="py-1.5 font-semibold">GBN eff.</th>
+                  <th className="py-1.5 font-semibold">SR eff.</th>
+                  <th className="py-1.5 font-semibold">GBN util.</th>
+                  <th className="py-1.5 font-semibold">SR util.</th>
+                  <th className="py-1.5 font-semibold">GBN ticks</th>
+                  <th className="py-1.5 font-semibold">SR ticks</th>
+                  <th className="py-1.5 font-semibold">ACK loss</th>
+                  <th className="py-1.5 font-semibold">GBN eff.</th>
+                  <th className="py-1.5 font-semibold">SR eff.</th>
                 </tr>
               </thead>
               <tbody>
                 {dataSweep.map((p, i) => (
-                  <tr key={p.lossRate} className="border-t border-hair-soft">
-                    <td className="py-1 text-left">{pct(p.lossRate)}</td>
+                  <tr key={p.lossRate} className="border-t border-outline-variant">
+                    <td className="py-1.5 text-left">{pct(p.lossRate)}</td>
                     <td>{pct1(p.gbnEfficiency)}</td>
                     <td>{pct1(p.srEfficiency)}</td>
                     <td>{pct1(p.gbnUtilisation)}</td>
                     <td>{pct1(p.srUtilisation)}</td>
                     <td>{ticks(p.gbnTime)}</td>
                     <td>{ticks(p.srTime)}</td>
-                    <td className="border-l border-hair">{pct(ackSweep[i].ackLossRate)}</td>
+                    <td className="border-l border-outline-variant">{pct(ackSweep[i].ackLossRate)}</td>
                     <td>{pct1(ackSweep[i].gbnEfficiency)}</td>
                     <td>{pct1(ackSweep[i].srEfficiency)}</td>
                   </tr>
@@ -97,9 +98,8 @@ export function AnalysisView({ config }: { config: SimConfig }) {
             </table>
           </div>
         )}
-      </div>
 
-      <div className="grid gap-4 2xl:grid-cols-2">
+      <div className="grid items-stretch gap-5 xl:grid-cols-2">
         <LineChart
           title="Efficiency vs data loss"
           takeaway="Both fall, but GBN falls faster: every loss costs it a whole window of resends."
@@ -113,7 +113,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
         />
         <LineChart
           title="Completion time vs data loss"
-          takeaway="SR's advantage in time grows with loss: GBN spends the link on frames the receiver will bin."
+          takeaway="SR's advantage in time grows with loss: GBN spends the link on frames the receiver discards."
           xs={xs}
           series={pair(dataSweep.map((p) => p.gbnTime), dataSweep.map((p) => p.srTime))}
           xFormat={pct}

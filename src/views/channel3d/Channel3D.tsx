@@ -60,10 +60,10 @@ export default function Channel3D({ snap, clock, preset, timeout, height }: Chan
   const alarm = recentTimeouts(snap).length > 0
 
   return (
-    <div style={{ height }} className="w-full overflow-hidden rounded-[4px] bg-well" aria-label="3D view of frames travelling between sender and receiver" role="img">
+    <div style={{ height }} className="w-full" aria-label="3D view of frames travelling between sender and receiver" role="img">
       {/* Render on demand: a paused simulation costs no GPU time, which matters on integrated graphics. */}
       <Canvas frameloop="demand" dpr={[1, 1.75]} camera={{ fov: CAMERA_FOV, position: presetPosition(CAMERA_PRESETS[0], 3), near: 0.1, far: 120 }} gl={{ antialias: true }}>
-        <color attach="background" args={['#f1f5f9']} />
+        <color attach="background" args={['#ffffff']} />
         <hemisphereLight args={['#ffffff', '#cbd5e1', 1.1]} />
         <directionalLight position={[6, 12, 8]} intensity={1.6} />
         <directionalLight position={[-8, 5, -6]} intensity={0.35} />

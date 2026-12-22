@@ -22,7 +22,7 @@ export function Corridor() {
       <mesh geometry={unitBox} material={mat.dataLane} position={[0, DATA_Y - 0.44, 0]} scale={[LANE_LEN, 0.08, 0.95]} />
       <mesh geometry={unitBox} material={mat.ackLane} position={[0, ACK_Y - 0.33, 0]} scale={[LANE_LEN, 0.08, 0.95]} />
       <Label text="DATA  →" height={0.32} color={C.data} position={[LANE_START + 0.9, DATA_Y + 0.75, 0]} onTop={false} />
-      <Label text="←  ACK" height={0.32} color={C.ack} position={[LANE_END - 0.9, ACK_Y - 0.62, 0.6]} onTop={false} />
+      <Label text="←  ACK" height={0.32} color={C.ack} position={[LANE_START + 0.9, ACK_Y - 0.62, 0.6]} onTop={false} />
 
       {POST_XS.map((x) => (
         <mesh key={x} geometry={unitBox} material={mat.arch} position={[x, FLOOR_Y + ARCH_H / 2, -ARCH_Z]} scale={[0.1, ARCH_H, 0.1]} />
@@ -46,7 +46,7 @@ export function Node3D({ side, info, alarm = false }: NodeProps) {
         <Edges color={alarm ? C.retx : C.ink} lineWidth={alarm ? 3 : 1.5} />
       </mesh>
       <Label text={side === 'sender' ? 'SENDER' : 'RECEIVER'} height={0.48} color={C.ink} position={[0, 3.55, 0]} onTop={false} />
-      <Label text={info} height={0.36} color="#fff" bg={alarm ? C.retx : C.ink} position={[0, 2.95, 0]} onTop={false} />
+      <Label text={info} height={0.36} color="#fff" bg={alarm ? C.retx : C[side]} position={[0, 2.95, 0]} onTop={false} />
     </group>
   )
 }

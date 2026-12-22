@@ -28,11 +28,10 @@ function frameX(f: Frame, progress: number): number {
 function FrameGlyph({ f, x }: { f: Frame; x: number }) {
   const y = f.kind === 'DATA' ? DATA_Y : ACK_Y
   const fill = f.kind === 'ACK' ? C.ack : f.isRetransmission ? C.retx : C.data
-  const text = f.kind === 'DATA' && f.isRetransmission ? C.ink : '#fff'
   return (
     <g transform={`translate(${x - BOX_W / 2}, ${y - BOX_H / 2})`}>
       <rect width={BOX_W} height={BOX_H} rx={7} fill={fill} stroke={C.ink} strokeOpacity={0.25} strokeWidth={1.5} />
-      <text x={BOX_W / 2} y={f.kind === 'ACK' ? 17 : 27} textAnchor="middle" fill={text} fontSize={f.kind === 'ACK' ? 12 : 20} fontWeight={700}>
+      <text x={BOX_W / 2} y={f.kind === 'ACK' ? 17 : 27} textAnchor="middle" fill="#fff" fontSize={f.kind === 'ACK' ? 12 : 20} fontWeight={700}>
         {f.kind === 'ACK' ? 'ACK' : f.seq}
       </text>
       {f.kind === 'ACK' && (

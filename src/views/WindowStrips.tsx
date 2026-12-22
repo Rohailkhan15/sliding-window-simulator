@@ -11,10 +11,18 @@ interface BracketProps {
   from: number
   size: number
   total: number
-  label: string
+  side: 'sender' | 'receiver'
+  /** Omitted in Compare, where the gutter already names the range. */
+  label?: string
 }
 
-function Bracket({ from, size, total, label }: BracketProps) {
+const BRACKET = {
+  sender: { box: 'border-primary bg-surface-variant', tag: '-top-[22px] border border-primary bg-surface-lowest text-primary' },
+  receiver: { box: 'border-secondary bg-secondary-container', tag: '-bottom-[22px] bg-secondary text-white' },
+}
+
+/** Drawn before the cells, which sit on top of its tinted fill. */
+function Bracket({ from, size, total, side, label }: BracketProps) {
   const start = Math.min(from, total)
   const end = Math.min(from + size, total)
   if (end <= start) return null
@@ -23,14 +31,17 @@ function Bracket({ from, size, total, label }: BracketProps) {
   // so a paused frame still shows the exact window.
   return (
     <motion.div
-      className="pointer-events-none absolute -top-1 -bottom-1 rounded-[6px] border-[2.5px] border-ink"
+      className={`pointer-events-none absolute -top-1 -bottom-1 rounded-md border-2 ${BRACKET[side].box}`}
       initial={false}
       animate={{ left: `${(start / total) * 100}%`, width: `${((end - start) / total) * 100}%` }}
       transition={{ type: 'spring', stiffness: 260, damping: 19, mass: 0.9 }}
     >
-      <span className="font-condensed absolute -top-[11px] left-1.5 rounded-[3px] bg-ink px-1.5 text-[12px] leading-[18px] font-semibold whitespace-nowrap text-white">
-        {label}
-      </span>
+      {label && (
+        // Near the right end the tag hangs leftwards, so it never leaves the card.
+        <span className={`absolute rounded-sm px-2 py-0.5 font-mono text-mono-sm font-semibold whitespace-nowrap ${start > total / 2 ? '-right-0.5' : '-left-0.5'} ${BRACKET[side].tag}`}>
+          {label}
+        </span>
+      )}
     </motion.div>
   )
 }
@@ -46,31 +57,34 @@ function Cell({ className, changeKey, compact = false, children }: { className: 
       initial={{ scale: 0.82 }}
       animate={{ scale: 1 }}
       transition={{ type: 'spring', stiffness: 520, damping: 18 }}
-      className={`flex items-center justify-center rounded-[4px] border-2 font-semibold tabular-nums ${compact ? 'h-8 text-base' : 'h-11 text-lg'} ${className}`}
+      className={`flex items-center justify-center rounded-sm font-mono tabular-nums ${compact ? 'h-8 text-[15px] font-semibold' : 'h-10 text-lg font-semibold'} ${className}`}
     >
       {children}
     </motion.div>
   )
 }
 
+/** Grey means not yet sent (or not yet arrived); the legend swatch matches. */
+const WAITING = 'border border-packet-unsent bg-surface-lowest text-packet-unsent'
+
 function senderCellClass(s: SenderSlot): string {
-  if (s.state === 'acked') return 'bg-green-600 text-white border-green-700'
+  if (s.state === 'acked') return 'bg-packet-ack text-white'
   if (s.state === 'inflight') {
-    return s.attempts > 1 ? 'bg-amber-500 text-slate-950 border-amber-700' : 'bg-blue-600 text-white border-blue-700'
+    return s.attempts > 1 ? 'bg-packet-retransmit text-white' : 'bg-packet-data text-white'
   }
-  return 'bg-slate-100 text-slate-500 border-slate-300'
+  return WAITING
 }
 
 function receiverCellClass(r: ReceiverSlot): string {
   switch (r.state) {
     case 'delivered':
-      return 'bg-green-600 text-white border-green-700'
+      return 'bg-packet-ack text-white'
     case 'buffered':
-      return 'bg-blue-100 text-blue-800 border-blue-600 border-dashed'
+      return 'border-2 border-dashed border-packet-data bg-surface-variant text-packet-data'
     case 'discarded':
-      return 'bg-red-600 text-white border-red-700'
+      return 'bg-packet-lost text-white'
     default:
-      return 'bg-slate-100 text-slate-500 border-slate-300'
+      return WAITING
   }
 }
 
@@ -95,10 +109,10 @@ function TimerBar({ slot, clock, timeout }: TimerBarProps) {
   const urgent = fraction < TIMER_URGENT
   return (
     <div className="flex h-5 flex-col items-center justify-center gap-0.5 px-1" title={`timer fires at t=${slot.timerExpiry}`}>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-hair-soft">
-        <div className={`h-full ${urgent ? 'bg-amber-500' : 'bg-ink-2'}`} style={{ width: `${fraction * 100}%` }} />
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-outline-variant/60">
+        <div className={`h-full ${urgent ? 'bg-packet-retransmit' : 'bg-primary'}`} style={{ width: `${fraction * 100}%` }} />
       </div>
-      <span className={`text-[11px] leading-none tabular-nums ${urgent ? 'font-bold text-amber-700' : 'text-graphite'}`}>
+      <span className={`font-mono text-[11px] leading-none ${urgent ? 'font-bold text-packet-retransmit' : 'text-on-surface-variant'}`}>
         {Math.ceil(remaining)}
       </span>
     </div>
@@ -116,8 +130,9 @@ interface StripProps {
 export function SenderRow({ snap, clock, windowSize, timeout, compact = false }: StripProps & { compact?: boolean }) {
   const total = snap.sender.length
   return (
-    <div className="relative mt-3">
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+    <div className={`relative ${compact ? 'my-1' : 'mt-6 mb-1'}`}>
+      <Bracket side="sender" from={snap.base} size={windowSize} total={total} label={compact ? undefined : `window N=${windowSize}`} />
+      <div className="relative grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
         {snap.sender.map((s) => (
           <div key={s.seq} className="flex flex-col px-0.5">
             <Cell className={senderCellClass(s)} changeKey={`${s.state}:${s.attempts}`} compact={compact}>
@@ -127,7 +142,6 @@ export function SenderRow({ snap, clock, windowSize, timeout, compact = false }:
           </div>
         ))}
       </div>
-      <Bracket from={snap.base} size={windowSize} total={total} label={`window N=${windowSize}`} />
     </div>
   )
 }
@@ -136,23 +150,34 @@ export function ReceiverRow({ snap, windowSize, compact = false }: Omit<StripPro
   const total = snap.receiver.length
   const isGBN = snap.protocol === 'GBN'
   return (
-    <div className="relative mt-3">
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
-        {snap.receiver.map((r) => (
-          <div key={r.seq} className="flex flex-col px-0.5">
-            <Cell className={receiverCellClass(r)} changeKey={r.state} compact={compact}>
-              {r.seq}
-            </Cell>
-            <span className={`font-condensed truncate text-center text-[11px] font-semibold text-graphite ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>{RECEIVER_CAPTION[r.state]}</span>
-          </div>
-        ))}
-      </div>
+    <div className={`relative ${compact ? 'my-1' : 'mt-1 mb-6'}`}>
       <Bracket
+        side="receiver"
         from={snap.rcvBase}
         size={isGBN ? 1 : windowSize}
         total={total}
-        label={isGBN ? 'expects' : `rcv window N=${windowSize}`}
+        label={compact ? undefined : isGBN ? `expects ${snap.rcvBase}` : `rcv window N=${windowSize}`}
       />
+      <div className="relative grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+        {snap.receiver.map((r) => (
+          <div key={r.seq} className="@container flex flex-col px-0.5">
+            <Cell className={receiverCellClass(r)} changeKey={r.state} compact={compact}>
+              {r.seq}
+            </Cell>
+            <span className={`truncate text-center text-[11px] font-semibold text-on-surface-variant ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>{
+              // On narrow cells the longest caption would be cut off; a tick says the same.
+              r.state === 'delivered' ? (
+                <>
+                  <span className="hidden @min-[3.25rem]:inline">delivered</span>
+                  <span className="@min-[3.25rem]:hidden" aria-label="delivered">✓</span>
+                </>
+              ) : (
+                RECEIVER_CAPTION[r.state]
+              )
+            }</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

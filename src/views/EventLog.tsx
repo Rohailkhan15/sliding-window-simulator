@@ -1,46 +1,56 @@
 import { motion } from 'motion/react'
+import type { ReactNode } from 'react'
 import type { EventTone, SimEvent } from '../engine/types'
-import { C } from '../ui/palette'
-import { RailSection } from '../ui/Panel'
+import { RailCard } from '../ui/Panel'
 
-/** The tone already maps onto the frame colours, so the trace speaks the same language as the apparatus. */
 const TONE: Record<EventTone, string> = {
-  info: C.pending,
-  good: C.ack,
-  warn: C.retx,
-  bad: C.lost,
+  info: 'bg-packet-unsent',
+  good: 'bg-packet-ack',
+  warn: 'bg-packet-retransmit',
+  bad: 'bg-packet-lost',
+}
+
+/** The badge wears the colour of the frame the event is about, so trace and channel speak one language. */
+function badge(e: SimEvent): string {
+  // The engine tones these by severity; on screen they are blue DATA, a blue-dashed
+  // buffered cell, and green ACKs, whatever their tone.
+  if (e.label === 'SEND' || e.label === 'BUFFER') return 'bg-packet-data'
+  if (e.label.endsWith('ACK')) return 'bg-packet-ack'
+  if (e.label === 'TIMEOUT') return 'bg-packet-retransmit'
+  return TONE[e.tone]
 }
 
 const SHOWN = 150
 
-/**
- * Ground truth, in words: a protocol-analyser log. Newest first, so nothing
- * has to scroll to follow a step; this tick's entries sit on a tinted band.
- */
-export function EventLog({ events, tick, title = 'Event trace', className = '' }: { events: SimEvent[]; tick: number; title?: string; className?: string }) {
+interface EventLogProps {
+  events: SimEvent[]
+  tick: number
+  /** Compare puts its GBN/SR switch here. */
+  aside?: ReactNode
+}
+
+/** Ground truth, in words. Newest first, so nothing has to scroll to follow a step. */
+export function EventLog({ events, tick, aside }: EventLogProps) {
   const rows = events.slice(-SHOWN).reverse()
   return (
-    <RailSection title={title} aside={<span className="text-[13px] text-graphite">newest first</span>} className={`flex-1 ${className}`}>
-      <ol className="min-h-0 flex-1 overflow-y-auto rounded-[4px] border border-hair bg-plate font-mono text-[12.5px] leading-snug">
-        {rows.length === 0 && <li className="px-3 py-2 font-sans text-[13.5px] text-graphite">Press Play or Step to start the run.</li>}
+    <RailCard title="Event trace" aside={aside ?? <span className="text-label-sm text-on-surface-variant">newest first</span>}>
+      <ol tabIndex={0} aria-label="Event trace, newest first" className="flex max-h-[24rem] flex-col gap-2 overflow-y-auto">
+        {rows.length === 0 && <li className="text-body-md text-on-surface-variant">Press Play or Step one tick to start the run.</li>}
         {rows.map((e) => (
           <motion.li
             key={e.id}
             // Only a newly logged row mounts, so only new rows slide in.
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.18 }}
-            className={`grid grid-cols-[2.2rem_4.9rem_1fr] gap-x-2 border-b border-hair-soft px-2 py-[5px] last:border-b-0 ${e.time === tick ? 'bg-well' : ''}`}
+            transition={{ duration: 0.2 }}
+            className={`flex shrink-0 items-start gap-2 rounded p-2 ${e.time === tick ? 'bg-surface-high' : 'bg-surface-container'}`}
           >
-            <span className="text-right text-graphite tabular-nums">{e.time}</span>
-            <span className="flex items-start gap-1.5 font-semibold text-ink">
-              <span className="mt-[5px] h-2 w-2 shrink-0 rounded-[2px]" style={{ background: TONE[e.tone] }} />
-              {e.label}
-            </span>
-            <span className="min-w-0 text-ink-2">{e.text}</span>
+            <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-mono-sm text-on-surface-variant">{e.time}</span>
+            <span className={`shrink-0 rounded-sm px-1.5 py-0.5 font-mono text-mono-sm font-bold text-white ${badge(e)}`}>{e.label}</span>
+            <span className="min-w-0 text-body-md">{e.text}</span>
           </motion.li>
         ))}
       </ol>
-    </RailSection>
+    </RailCard>
   )
 }

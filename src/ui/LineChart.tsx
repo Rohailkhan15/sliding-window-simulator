@@ -82,13 +82,13 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
   }
 
   return (
-    <figure className="rounded-md border border-hair bg-plate p-4">
-      <figcaption className="mb-1">
-        <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
-        <p className="mt-0.5 max-w-[70ch] text-[14px] leading-snug text-graphite">{takeaway}</p>
+    <figure className="card flex flex-col gap-3 p-5">
+      <figcaption className="flex flex-col gap-1">
+        <h3 className="font-display text-headline-md">{title}</h3>
+        <p className="text-body-md text-on-surface-variant">{takeaway}</p>
       </figcaption>
 
-      <div className="mb-1 flex gap-4 text-sm text-ink-2" aria-hidden>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-label-sm" aria-hidden>
         {series.map((s) => (
           <span key={s.id} className="inline-flex items-center gap-1.5">
             <svg width={26} height={12}>
@@ -99,14 +99,15 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
           </span>
         ))}
         {reference && (
-          <span className="inline-flex items-center gap-1.5 text-graphite">
+          <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
             <svg width={26} height={12}><line x1={1} y1={6} x2={25} y2={6} stroke={C.muted} strokeWidth={1.5} strokeDasharray="2 3" /></svg>
             {reference.label}
           </span>
         )}
       </div>
 
-      <div className="relative">
+      {/* mt-auto: neighbours with longer captions still line their plots up. */}
+      <div className="relative mt-auto rounded border border-outline-variant bg-surface-lowest p-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${title}. ${takeaway}`}>
           <defs>
             <clipPath id={clipId}><rect x={M.l} y={M.t - 6} width={PW} height={PH + 12} /></clipPath>
@@ -122,7 +123,7 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
               <text key={x} x={px(x)} y={M.t + PH + 18} textAnchor="middle" fontSize={12} fill={C.muted}>{xFormat(x)}</text>
             ) : null,
           )}
-          <line x1={M.l} x2={M.l + PW} y1={M.t + PH} y2={M.t + PH} stroke="#94a3b8" />
+          <line x1={M.l} x2={M.l + PW} y1={M.t + PH} y2={M.t + PH} stroke={C.axis} />
           <text x={M.l + PW / 2} y={H - 4} textAnchor="middle" fontSize={12} fill={C.ink} fontWeight={600}>{xLabel}</text>
           <text transform={`translate(13 ${M.t + PH / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fill={C.ink} fontWeight={600}>{yLabel}</text>
 
@@ -162,7 +163,7 @@ export function LineChart({ title, takeaway, xs, series, xFormat, yFormat, yLabe
 
         {hover !== null && (
           <div
-            className="pointer-events-none absolute top-2 rounded-[4px] bg-ink px-2.5 py-1.5 text-sm text-white"
+            className="pointer-events-none absolute top-2 rounded-sm bg-inverse-surface px-2.5 py-1.5 text-sm text-white"
             style={{ left: `${(px(xs[hover]) / W) * 100}%`, transform: px(xs[hover]) > W * 0.6 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}
           >
             <div className="font-semibold">{xLabel}: {xFormat(xs[hover])}</div>

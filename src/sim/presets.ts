@@ -28,7 +28,7 @@ export const SCENARIOS: Scenario[] = [
     id: 'default',
     label: 'Default',
     config: base,
-    look: 'The run the demo script follows: packets 5 and 6 die early, and at tick 32 Go-Back-N resends its whole window.',
+    look: 'Packets 5 and 6 die early; at tick 32 Go-Back-N resends its whole window.',
   },
   {
     id: 'clean',

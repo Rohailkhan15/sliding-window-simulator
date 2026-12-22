@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Tab } from '../ui/Tabs'
-import { C } from '../ui/palette'
+import { Icon } from '../ui/icons'
 
 /**
  * Written explanations for the viva. Each student is examined individually,
@@ -13,18 +13,18 @@ interface ConceptsViewProps {
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  // Titles carry their number ("3. Error control"); it is set in the margin
-  // as a large numeral, because the sections really are a reading order.
-  const m = /^(\d+)\.\s*(.*)$/.exec(title)
-  const num = m ? m[1] : ''
-  const text = m ? m[2] : title
+  // Titles carry their number ("3. Error control"); it becomes the chip,
+  // because the sections really are a reading order.
+  const [num, text] = title.split(/\.\s+(.*)/)
   return (
-    <section id={id} className="grid scroll-mt-4 grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 border-t border-hair-soft px-8 py-7 first:border-t-0">
-      <div aria-hidden className="font-expanded pt-0.5 text-right text-[34px] leading-none font-bold text-hair">{num}</div>
-      <div className="min-w-0">
-        <h2 className="mb-3 text-[24px] leading-tight font-semibold text-ink">{text}</h2>
-        <div className="flex max-w-[68ch] flex-col gap-3 text-[18px] leading-[1.6] text-ink-2 [&_b]:font-semibold [&_b]:text-ink">{children}</div>
-      </div>
+    <section id={id} className="card flex scroll-mt-24 flex-col gap-4 p-6">
+      <h2 className="flex items-center gap-3 font-display text-headline-lg">
+        <span aria-hidden className="rounded-sm border border-primary/20 bg-primary/10 px-2.5 py-1 font-mono text-mono-md font-bold tracking-normal text-primary">
+          {num.padStart(2, '0')}
+        </span>
+        {text}
+      </h2>
+      <div className="flex flex-col gap-4 text-[17px] leading-[26px] text-pretty [&_b]:font-semibold">{children}</div>
     </section>
   )
 }
@@ -33,16 +33,20 @@ function Try({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="mt-1 inline-flex items-center gap-2 self-start rounded-[5px] border-2 border-ink px-3 py-1.5 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+      className="inline-flex items-center gap-2 self-start rounded bg-primary px-4 py-2.5 text-label-lg text-white transition-colors hover:bg-primary-container"
     >
-      <svg aria-hidden viewBox="0 0 12 12" width={11} height={11}><path d="M2 1.2v9.6L10.5 6z" fill="currentColor" /></svg>
+      <Icon name="play" />
       {label}
     </button>
   )
 }
 
 function Formula({ children }: { children: ReactNode }) {
-  return <div className="self-start rounded-md bg-well px-3 py-1.5 font-mono text-base text-ink">{children}</div>
+  return <div className="rounded border border-primary bg-primary-container p-4 font-mono text-[16px] font-semibold text-white">{children}</div>
+}
+
+function Code({ children }: { children: ReactNode }) {
+  return <code className="rounded-sm bg-surface-high px-1.5 py-0.5 font-mono text-[15px] font-semibold">{children}</code>
 }
 
 const TOC = [
@@ -116,7 +120,7 @@ function useReadingSection(ids: readonly string[]): string {
         const first = ids.find((id) => seen.get(id))
         if (first) setCurrent(first)
       },
-      { rootMargin: '0px 0px -55% 0px' },
+      { rootMargin: '-96px 0px -55% 0px' },
     )
     for (const id of ids) {
       const el = document.getElementById(id)
@@ -132,30 +136,28 @@ const TOC_IDS = TOC.map(([id]) => id)
 export function ConceptsView({ onTry }: ConceptsViewProps) {
   const reading = useReadingSection(TOC_IDS)
   return (
-    <div className="mx-auto grid max-w-[78rem] gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <nav aria-label="Contents" className="lg:sticky lg:top-0 lg:self-start">
-        <div className="border-t-2 border-ink pt-2">
-          <div className="mb-1.5 text-[15px] font-semibold text-ink">Contents</div>
-          <ol className="flex flex-col gap-0.5 text-[15px]">
-            {TOC.map(([id, label], i) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  aria-current={reading === id ? 'location' : undefined}
-                  className={`block rounded-[4px] border-l-2 py-1 pr-1.5 transition-colors ${
-                    reading === id ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-2 hover:bg-plate hover:text-ink'
-                  }`}
-                >
-                  <span className="mr-1.5 inline-block w-5 text-right text-graphite tabular-nums">{i + 1}</span>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </div>
+    <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[16.25rem_minmax(0,1fr)]">
+      <nav aria-label="Contents" className="card flex flex-col gap-1.5 self-start p-4 lg:sticky lg:top-[5.25rem]">
+        <h2 className="border-b border-outline-variant pb-2 text-label-sm tracking-wider text-on-surface-variant uppercase">Contents</h2>
+        <ol className="flex flex-col gap-1">
+          {TOC.map(([id, label], i) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                aria-current={reading === id ? 'location' : undefined}
+                className={`flex gap-2 rounded px-3 py-1.5 text-label-lg transition-colors ${
+                  reading === id ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                }`}
+              >
+                <span className="w-4 shrink-0 text-right">{i + 1}</span>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ol>
       </nav>
 
-      <article className="min-w-0 rounded-md border border-hair bg-plate">
+      <article className="flex max-w-3xl min-w-0 flex-col gap-6">
         <Section id="why" title="1. Why a window at all">
           <p>
             The simplest reliable protocol, <b>stop-and-wait</b>, sends one frame and waits for its ACK. On a link where the round trip is long
@@ -173,12 +175,12 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
         <Section id="flow" title="2. Flow control: the window">
           <p>
             <b>Flow control</b> stops the sender overrunning the receiver. The sender may have at most <b>N unacknowledged</b> packets in flight.
-            Packets from <span className="font-mono">base</span> to <span className="font-mono">base + N − 1</span> may be sent; anything beyond
+            Packets from <Code>base</Code> to <Code>base + N − 1</Code> may be sent; anything beyond
             waits.
           </p>
           <p>
-            When the packet at <span className="font-mono">base</span> is acknowledged, the window <b>slides</b> forward and new packets become
-            sendable. On the Simulate tab the dark bracket over the sender row is that window; watch it jump as ACKs (green) arrive.
+            When the packet at <Code>base</Code> is acknowledged, the window <b>slides</b> forward and new packets become
+            sendable. On the Simulate tab the teal bracket around the sender row is that window; watch it jump as ACKs (green) arrive.
           </p>
           <Try label="Clean link: the window sliding with no losses" onClick={() => onTry('clean', 'simulate')} />
         </Section>
@@ -206,7 +208,7 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
             </li>
             <li>
               The sender keeps <b>one timer</b>, for the oldest unacknowledged packet. When it fires, the sender <b>goes back</b> and resends
-              every outstanding packet from <span className="font-mono">base</span> onwards.
+              every outstanding packet from <Code>base</Code> onwards.
             </li>
           </ul>
           <p>
@@ -240,22 +242,22 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-base">
               <thead>
-                <tr className="border-b-2 border-hair text-sm text-graphite">
+                <tr className="border-b-2 border-outline-variant text-label-lg">
                   <th className="py-1.5 pr-3 font-semibold" />
                   <th className="py-1.5 pr-3 font-semibold">
-                    <span className="mr-1.5 inline-block h-3 w-3 rounded-full align-middle" style={{ background: C.gbn }} />
+                    <span className="mr-1.5 inline-block h-3 w-3 rounded-full bg-primary align-middle" />
                     Go-Back-N
                   </th>
                   <th className="py-1.5 font-semibold">
-                    <span className="mr-1.5 inline-block h-3 w-3 rounded-full align-middle" style={{ background: C.sr }} />
+                    <span className="mr-1.5 inline-block h-3 w-3 rounded-full bg-secondary align-middle" />
                     Selective Repeat
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {COMPARE_ROWS.map(([k, g, s]) => (
-                  <tr key={k} className="border-b border-hair-soft align-top">
-                    <th className="py-1.5 pr-3 font-semibold text-ink">{k}</th>
+                  <tr key={k} className="border-b border-outline-variant align-top">
+                    <th className="py-2 pr-3 font-semibold">{k}</th>
                     <td className="py-1.5 pr-3">{g}</td>
                     <td className="py-1.5">{s}</td>
                   </tr>
@@ -319,9 +321,9 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
         <Section id="viva" title="10. Likely viva questions">
           <dl className="flex flex-col gap-3">
             {VIVA.map(([q, a]) => (
-              <div key={q}>
-                <dt className="font-semibold text-ink">{q}</dt>
-                <dd className="mt-1 border-l-2 border-hair pl-4 text-ink-2">{a}</dd>
+              <div key={q} className="flex flex-col gap-1.5 rounded border border-outline-variant bg-surface-container p-4">
+                <dt className="font-display text-title-md">{q}</dt>
+                <dd className="text-[16px] leading-6 text-on-surface-variant">{a}</dd>
               </div>
             ))}
           </dl>

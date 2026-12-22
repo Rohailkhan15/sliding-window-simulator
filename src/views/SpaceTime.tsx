@@ -93,9 +93,9 @@ export function SpaceTime({ snap, clock }: SpaceTimeProps) {
   return (
     <Panel
       title="Space-time diagram"
-      hint="Time runs left to right; each slanted line is one frame crossing the link. A dashed red line ending in ✕ was destroyed, amber is a retransmission, and ⏰ marks an expired timer."
+      hint="Time runs left to right. Dashed red lines ending in ✕ were destroyed; amber marks a retransmission and ⏰ an expired timer."
     >
-      <div className="flex">
+      <div className="flex rounded border border-outline-variant bg-surface-lowest p-3">
       {/* Pinned outside the scroller so the axis names survive a long run. */}
       <svg className="block shrink-0" width={LABEL_W} height={H} aria-hidden>
         <text x={0} y={SENDER_Y + 5} fontSize={15} fontWeight={600} fill={C.ink}>Sender</text>
@@ -119,14 +119,14 @@ export function SpaceTime({ snap, clock }: SpaceTimeProps) {
 
           {timeouts.map((e) => (
             <g key={e.id} transform={`translate(${tx(e.time)}, ${SENDER_Y})`}>
-              <circle r={9} fill="#fffbeb" stroke={C.retx} strokeWidth={2.5} />
+              <circle r={9} fill="#fff" stroke={C.retx} strokeWidth={2.5} />
               <text y={-13} textAnchor="middle" fontSize={13}>⏰</text>
             </g>
           ))}
 
           {/* now */}
-          <line x1={nowX} y1={SENDER_Y - 22} x2={nowX} y2={RECEIVER_Y + 12} stroke={C.ink} strokeWidth={2} strokeDasharray="4 3" />
-          <text x={nowX} y={SENDER_Y - 25} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.ink}>now</text>
+          <line x1={nowX} y1={SENDER_Y - 22} x2={nowX} y2={RECEIVER_Y + 12} stroke={C.sender} strokeWidth={2} strokeDasharray="4 3" />
+          <text x={nowX} y={SENDER_Y - 25} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.sender}>now ({Math.floor(clock)})</text>
         </svg>
       </div>
       </div>

@@ -9,13 +9,11 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'concepts', label: 'Concepts' },
 ]
 
-/**
- * The view selector. The ink bar slides to the chosen view: the one motion
- * in the chrome, and it answers a click.
- */
+/** The screen switcher. The white pill slides to the chosen screen, answering the click. */
 export function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
   return (
-    <nav aria-label="Views" className="flex h-full items-stretch gap-1">
+    // layoutRoot: the header is sticky, so the pill must be measured against the nav, not the scrolled page.
+    <motion.nav layoutRoot aria-label="Views" className="inline-flex items-center gap-1 rounded-full border border-secondary bg-primary-container p-1">
       {TABS.map((t) => {
         const on = value === t.id
         return (
@@ -23,19 +21,19 @@ export function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => vo
             key={t.id}
             aria-current={on ? 'page' : undefined}
             onClick={() => onChange(t.id)}
-            className={`relative px-3 text-base transition-colors ${on ? 'font-semibold text-ink' : 'font-medium text-graphite hover:text-ink'}`}
+            className={`relative rounded-full px-4 py-1.5 text-label-lg transition-colors focus-visible:outline-white ${on ? 'text-primary' : 'text-white hover:bg-secondary'}`}
           >
-            {t.label}
             {on && (
               <motion.span
-                layoutId="tab-bar"
-                className="absolute inset-x-2 -bottom-px h-[3px] rounded-t-sm bg-ink"
-                transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                layoutId="tab-pill"
+                className="absolute inset-0 rounded-full bg-surface-lowest"
+                transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
               />
             )}
+            <span className="relative">{t.label}</span>
           </button>
         )
       })}
-    </nav>
+    </motion.nav>
   )
 }

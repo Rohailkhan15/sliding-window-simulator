@@ -3,66 +3,66 @@ import type { Protocol, SimConfig, SimSnapshot } from '../engine/types'
 import { efficiency } from '../engine/types'
 import { deathTime } from '../sim/frameTiming'
 import { Legend } from '../ui/Legend'
-import { C } from '../ui/palette'
-import { RailSection } from '../ui/Panel'
+import { RailCard } from '../ui/Panel'
 import { PROTOCOL_NAME } from '../ui/protocol'
 import { Apparatus } from './Apparatus'
 import { ViewToggles, type ChannelMode } from './ChannelPanel'
 import type { CameraPreset } from './channel3d/scene'
 import { EventLog } from './EventLog'
 
-const IDENT: Record<Protocol, string> = { GBN: C.gbn, SR: C.sr }
-
-export function ProtocolBadge({ protocol, short = false }: { protocol: Protocol; short?: boolean }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: IDENT[protocol] }} />
-      {short ? protocol : PROTOCOL_NAME[protocol]}
-    </span>
-  )
-}
-
-/** Running totals in the apparatus header, so each plate says how it is doing. */
-function LaneTotals({ snap }: { snap: SimSnapshot }) {
+/** Title and running totals, so each lane says how it is doing. */
+function LaneHeading({ snap }: { snap: SimSnapshot }) {
   const s = snap.stats
-  const items: [string, number, string | undefined][] = [
-    ['sent', s.dataSent, undefined],
-    ['resent', s.retransmissions, s.retransmissions ? C.retx : undefined],
-    ['binned', s.discarded, s.discarded ? C.lost : undefined],
-    ['delivered', s.delivered, s.delivered ? C.ack : undefined],
+  const gbn = snap.protocol === 'GBN'
+  // A total takes its meaning colour only once there is something to count.
+  const totals: [string, number, string][] = [
+    ['sent', s.dataSent, ''],
+    ['resent', s.retransmissions, 'bg-packet-retransmit'],
+    ['binned', s.discarded, 'bg-packet-lost'],
+    ['delivered', s.delivered, 'bg-packet-ack'],
   ]
   return (
-    <dl className="flex flex-wrap items-baseline gap-x-4 text-[14px] text-graphite">
-      {items.map(([k, v, mark]) => (
-        <div key={k} className="flex items-baseline gap-1.5">
-          <span className="h-2 w-2 self-center rounded-[2px]" style={{ background: mark ?? C.line }} />
-          <dt>{k}</dt>
-          <dd className="text-[16px] font-semibold text-ink tabular-nums">{v}</dd>
-        </div>
-      ))}
-    </dl>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h2 className={`flex items-center gap-2 font-display text-headline-md ${gbn ? 'text-primary' : 'text-secondary'}`}>
+        <span className={`h-3 w-3 rounded-full ${gbn ? 'bg-primary' : 'bg-secondary'}`} />
+        {PROTOCOL_NAME[snap.protocol]}
+      </h2>
+      <dl className="flex flex-wrap items-center gap-x-4 font-mono text-mono-sm text-on-surface-variant">
+        {totals.map(([k, v, mark]) => (
+          <div key={k} className="flex items-center gap-1">
+            <dt>{k}</dt>
+            <dd className={`rounded-sm px-1.5 py-0.5 text-[14px] font-bold ${v && mark ? `${mark} text-white` : 'text-on-surface'}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </header>
   )
 }
-
-type Better = 'lower' | 'higher'
 
 interface Measure {
   label: string
   gbn: number | null
   sr: number | null
-  better: Better
+  better: 'lower' | 'higher'
   format?: (v: number) => string
 }
 
-/**
- * A mirrored bar per measure: Go-Back-N grows left from the spine, Selective
- * Repeat grows right. Lengths share one scale per row, so the eye compares
- * them directly; the better figure is set heavier with a check.
- */
+function Score({ value, wins, side }: { value: string; wins: boolean; side: 'left' | 'right' }) {
+  const mark = wins && <span className="text-inverse-primary" aria-label="better">✓</span>
+  return (
+    <span className={`flex items-baseline gap-1.5 ${wins ? 'font-bold' : ''}`}>
+      {side === 'right' && mark}
+      {value}
+      {side === 'left' && mark}
+    </span>
+  )
+}
+
 function Scoreboard({ gbn, sr }: { gbn: SimSnapshot; sr: SimSnapshot }) {
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`
+  const eff = (s: SimSnapshot) => (s.stats.dataSent ? efficiency(s.stats) : null)
   const rows: Measure[] = [
-    { label: 'Efficiency', gbn: gbn.stats.dataSent ? efficiency(gbn.stats) : null, sr: sr.stats.dataSent ? efficiency(sr.stats) : null, better: 'higher', format: pct },
+    { label: 'Efficiency', gbn: eff(gbn), sr: eff(sr), better: 'higher', format: pct },
     { label: 'DATA frames sent', gbn: gbn.stats.dataSent, sr: sr.stats.dataSent, better: 'lower' },
     { label: 'Retransmissions', gbn: gbn.stats.retransmissions, sr: sr.stats.retransmissions, better: 'lower' },
     { label: 'Timeouts', gbn: gbn.stats.timeouts, sr: sr.stats.timeouts, better: 'lower' },
@@ -71,42 +71,43 @@ function Scoreboard({ gbn, sr }: { gbn: SimSnapshot; sr: SimSnapshot }) {
     { label: 'Finished at tick', gbn: gbn.stats.finishTime, sr: sr.stats.finishTime, better: 'lower' },
   ]
   return (
-    <RailSection title="Scoreboard" note="Same seed, same clock. A check marks the better figure so far.">
-      <div className="mb-1 flex justify-between text-[14px] font-semibold">
-        <ProtocolBadge protocol="GBN" />
-        <ProtocolBadge protocol="SR" />
+    <section className="flex flex-col gap-4 rounded-md border border-primary bg-primary-container p-5 text-white">
+      <header className="flex flex-col gap-1">
+        <h2 className="font-display text-headline-md">Scoreboard</h2>
+        <p className="text-body-md">Same seed, same clock. ✓ marks the better figure so far.</p>
+      </header>
+      <div className="flex items-center justify-between border-b border-inverse-primary/40 pb-2 text-label-lg">
+        <span>Go-Back-N</span>
+        <span>Selective Repeat</span>
       </div>
-      <dl className="flex flex-col">
-        {rows.map((r) => {
-          const both = r.gbn !== null && r.sr !== null
-          const gWins = both && r.gbn !== r.sr && (r.better === 'lower' ? r.gbn! < r.sr! : r.gbn! > r.sr!)
-          const sWins = both && r.gbn !== r.sr && !gWins
+      <dl className="flex flex-col gap-3">
+        {rows.map((r, i) => {
+          const differ = r.gbn !== null && r.sr !== null && r.gbn !== r.sr
+          const gWins = differ && (r.better === 'lower' ? r.gbn! < r.sr! : r.gbn! > r.sr!)
           const fmt = (v: number | null) => (v === null ? '–' : (r.format ?? String)(v))
-          const max = Math.max(r.gbn ?? 0, r.sr ?? 0) || 1
           return (
-            <div key={r.label} className="border-b border-hair-soft py-1.5 last:border-b-0">
-              <dt className="text-center text-[13px] text-graphite">{r.label}</dt>
-              <dd className="grid grid-cols-[3.6rem_1fr_1fr_3.6rem] items-center gap-x-1.5">
-                <span className={`text-left text-[15px] tabular-nums ${gWins ? 'font-bold text-ink' : 'text-ink-2'}`}>
-                  {fmt(r.gbn)}
-                  {gWins && <span className="ml-1 text-green-700">✓</span>}
-                </span>
-                <span className="flex h-2 justify-end overflow-hidden rounded-l-full bg-hair-soft">
-                  <span className="h-full rounded-l-full transition-[width] duration-300" style={{ width: `${((r.gbn ?? 0) / max) * 100}%`, background: C.gbn }} />
-                </span>
-                <span className="flex h-2 overflow-hidden rounded-r-full bg-hair-soft">
-                  <span className="h-full rounded-r-full transition-[width] duration-300" style={{ width: `${((r.sr ?? 0) / max) * 100}%`, background: C.sr }} />
-                </span>
-                <span className={`text-right text-[15px] tabular-nums ${sWins ? 'font-bold text-ink' : 'text-ink-2'}`}>
-                  {sWins && <span className="mr-1 text-green-700">✓</span>}
-                  {fmt(r.sr)}
-                </span>
+            <div key={r.label} className="flex flex-col gap-1">
+              <dt className="text-center text-label-sm">{r.label}</dt>
+              <dd className={`flex items-center justify-between font-mono ${i === 0 ? 'text-mono-lg' : 'text-mono-md'}`}>
+                <Score side="left" value={fmt(r.gbn)} wins={gWins} />
+                <Score side="right" value={fmt(r.sr)} wins={differ && !gWins} />
               </dd>
+              {i === 0 && (
+                // Mirrored from a shared centre, both on a 0-100% scale, so the lengths compare directly.
+                <dd className="grid h-2.5 grid-cols-2 gap-1" aria-hidden>
+                  <span className="flex justify-end overflow-hidden rounded-l-full bg-primary">
+                    <span className="bg-inverse-primary transition-[width] duration-200" style={{ width: `${(r.gbn ?? 0) * 100}%` }} />
+                  </span>
+                  <span className="flex overflow-hidden rounded-r-full bg-primary">
+                    <span className="bg-secondary-container transition-[width] duration-200" style={{ width: `${(r.sr ?? 0) * 100}%` }} />
+                  </span>
+                </dd>
+              )}
             </div>
           )
         })}
       </dl>
-    </RailSection>
+    </section>
   )
 }
 
@@ -124,18 +125,22 @@ function firstLosses(snap: SimSnapshot, clock: number): number[] {
  * packet dies for both protocols or for neither.
  */
 function Fairness({ gbn, sr, clock }: { gbn: SimSnapshot; sr: SimSnapshot; clock: number }) {
-  const g = firstLosses(gbn, clock)
-  const s = firstLosses(sr, clock)
-  const list = (xs: number[], done: boolean) => (xs.length ? xs.join(', ') : done ? 'none' : 'none yet')
   return (
-    <RailSection title="Same channel for both" note="Packets whose first transmission was destroyed. Loss is a hash of the frame's identity, so the lists can only ever agree.">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[15px]">
-        <dt><ProtocolBadge protocol="GBN" /></dt>
-        <dd className="font-semibold text-red-700 tabular-nums">{list(g, gbn.finished)}</dd>
-        <dt><ProtocolBadge protocol="SR" /></dt>
-        <dd className="font-semibold text-red-700 tabular-nums">{list(s, sr.finished)}</dd>
+    <RailCard title="Same channel for both" note="Packets whose first transmission was destroyed. The seed decides, so both lists agree.">
+      <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-body-md">
+        {[gbn, sr].map((s) => {
+          const lost = firstLosses(s, clock)
+          return (
+            <div key={s.protocol} className="contents">
+              <dt>{PROTOCOL_NAME[s.protocol]}</dt>
+              <dd className={`text-right font-mono text-mono-md ${lost.length ? 'text-packet-lost' : 'text-on-surface-variant'}`}>
+                {lost.length ? lost.join(', ') : s.finished ? 'none' : 'none yet'}
+              </dd>
+            </div>
+          )
+        })}
       </dl>
-    </RailSection>
+    </RailCard>
   )
 }
 
@@ -160,59 +165,48 @@ export function CompareView({ gbn, sr, clock, config, view }: CompareViewProps) 
   const [trace, setTrace] = useState<Protocol>('GBN')
   const traced = trace === 'GBN' ? gbn : sr
 
-  const lane = (snap: SimSnapshot) => (
-    <Apparatus
-      snap={snap}
-      clock={clock}
-      config={config}
-      {...view}
-      compact
-      channelHeight={170}
-      showToggles={false}
-      showLegend={false}
-      accent={IDENT[snap.protocol]}
-      heading={<h2 className="text-[17px] font-semibold text-ink"><ProtocolBadge protocol={snap.protocol} /></h2>}
-      status={<LaneTotals snap={snap} />}
-    />
-  )
-
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-3 xl:overflow-y-auto [&>*]:shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-[60ch] text-[15px] text-ink-2">
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="card flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-3.5">
+          <p className="min-w-[18rem] flex-1 text-body-md">
             Both protocols on one clock and one loss schedule. Step to a timeout and watch Go-Back-N resend its whole window while Selective
             Repeat resends a single packet.
           </p>
           <ViewToggles {...view} />
         </div>
-        {lane(gbn)}
-        {lane(sr)}
+        {[gbn, sr].map((snap) => (
+          <Apparatus key={snap.protocol} snap={snap} clock={clock} config={config} {...view} heading={<LaneHeading snap={snap} />} />
+        ))}
         <Legend className="px-1" />
       </div>
 
-      <div className="flex min-h-0 flex-col gap-6 max-xl:h-[52rem] xl:overflow-y-auto xl:pr-1 [&>*]:shrink-0">
+      <aside aria-label="Readouts" className="flex min-w-0 flex-col gap-5">
         <Scoreboard gbn={gbn} sr={sr} />
         <Fairness gbn={gbn} sr={sr} clock={clock} />
-        <div className="flex min-h-[16rem] flex-1 flex-col">
-          <div role="radiogroup" aria-label="Which trace" className="mb-2 flex rounded-[5px] border border-hair bg-well p-0.5">
-            {(['GBN', 'SR'] as const).map((p) => (
-              <button
-                key={p}
-                role="radio"
-                aria-checked={trace === p}
-                onClick={() => setTrace(p)}
-                className={`flex-1 rounded-[4px] px-2 py-1 text-[14px] font-semibold transition-colors ${
-                  trace === p ? 'bg-plate text-ink shadow-[0_0_0_1px_var(--color-hair)]' : 'text-graphite hover:text-ink'
-                }`}
-              >
-                <ProtocolBadge protocol={p} />
-              </button>
-            ))}
-          </div>
-          <EventLog events={traced.events} tick={traced.time} title={`${PROTOCOL_NAME[trace]} trace`} />
-        </div>
-      </div>
+        <EventLog
+          events={traced.events}
+          tick={traced.time}
+          aside={
+            <div role="radiogroup" aria-label="Which trace" className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container p-0.5">
+              {(['GBN', 'SR'] as const).map((p) => (
+                <button
+                  key={p}
+                  role="radio"
+                  aria-checked={trace === p}
+                  aria-label={PROTOCOL_NAME[p]}
+                  onClick={() => setTrace(p)}
+                  className={`rounded-full px-2.5 py-1 text-label-sm transition-colors ${
+                    trace === p ? `${p === 'GBN' ? 'bg-primary' : 'bg-secondary'} text-white` : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          }
+        />
+      </aside>
     </>
   )
 }

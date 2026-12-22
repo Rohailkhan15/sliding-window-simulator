@@ -13,7 +13,7 @@ clicks give the same run every time: rehearse it and it will happen exactly like
 - [ ] Projector resolution: **1280 × 800 or higher** gives the three-column layout. At 1024 × 768 it still
       works, in two columns with more scrolling; if text is too large there, press **Ctrl −** once.
 - [ ] Press **Space**, then **→** a few times: the tick counter (top right) must move.
-- [ ] Watch **Play** at 2 ticks/s for ten seconds. If the 3D view stutters, click **2D** on the Channel panel.
+- [ ] Watch **Play** at 2 ticks/s for ten seconds. If the 3D view stutters, click **2D** at the bottom right of the channel.
       The 2D view shows exactly the same frames and is much lighter.
 - [ ] On Compare, if it stutters with two 3D views, switch to **2D** there too.
 - [ ] Have a backup: the dev server (`npm run dev`) on a laptop, in case the lab machine's browser is too old.
@@ -28,9 +28,9 @@ Start on **Simulate**, scenario **Default**, protocol **Go-Back-N**, tick 0.
 
 ### Part A: flow control (≈1 min)
 
-1. Press **→** about 6 times. Point at the **sender window**: four blue cells inside the dark window bracket.
+1. Press **→** about 6 times. Point at the **sender window**: four blue cells inside the teal window box.
    *"N = 4. The sender may have four unacknowledged packets; packet 4 is grey because the window is full."*
-2. Keep stepping until the first ACK arrives (≈ tick 10). The **bracket slides** right.
+2. Keep stepping until the first ACK arrives (≈ tick 10). The **window box slides** right.
    *"That slide is flow control: one ACK in, one new packet allowed out."*
 3. Point at the stat **Link utilisation** and its theory line `N/(1+2a) = 44.4%`.
 

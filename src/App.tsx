@@ -3,11 +3,13 @@ import { DEFAULT_CONFIG, type SimConfig } from './engine/types'
 import { useSimulation } from './sim/useSimulation'
 import { useKeyboardControls } from './sim/useKeyboardControls'
 import { SCENARIOS } from './sim/presets'
+import { Hero } from './ui/Hero'
+import { Icon } from './ui/icons'
 import { ParamsPanel } from './ui/ParamsPanel'
 import { PresetsPanel } from './ui/PresetsPanel'
 import { Tabs, type Tab } from './ui/Tabs'
 import { TransportDeck } from './ui/TransportDeck'
-import { Apparatus, ProtocolSwitch } from './views/Apparatus'
+import { Apparatus, ProtocolBar } from './views/Apparatus'
 import { hasWebGL } from './views/channelShared'
 import type { ChannelMode } from './views/ChannelPanel'
 import type { CameraPreset } from './views/channel3d/scene'
@@ -45,68 +47,70 @@ export default function App() {
   const update = <K extends keyof SimConfig>(key: K, value: SimConfig[K]) =>
     setConfig((c) => ({ ...c, [key]: value }))
 
+  /** The page itself scrolls, so a new screen has to start from its own top. */
+  const show = (t: Tab) => {
+    setTab(t)
+    window.scrollTo(0, 0)
+  }
+
   /** From the Concepts page: load a scenario and jump to where it can be watched. */
   const tryScenario = (scenarioId: string, target: Tab) => {
     const s = SCENARIOS.find((x) => x.id === scenarioId)
     if (s) setConfig((c) => ({ ...s.config, protocol: c.protocol }))
-    setTab(target)
+    show(target)
   }
 
-  const leftRail = (
-    <aside className="flex flex-col gap-6 lg:row-span-2 xl:row-span-1 xl:overflow-y-auto xl:pr-1 [&>*]:shrink-0">
-      <PresetsPanel config={config} onPick={(s) => setConfig((c) => ({ ...s.config, protocol: c.protocol }))} />
-      <ParamsPanel config={config} onChange={(k, v) => update(k, v)} lossNote={tab === 'analysis'} />
-    </aside>
-  )
-
   return (
-    <div className="flex min-h-screen flex-col bg-chassis text-ink xl:h-screen">
-      <header className="flex flex-wrap items-stretch gap-x-8 border-b border-hair px-5">
-        <div className="flex items-center gap-3 py-2.5">
-          <Nameplate />
-          <div className="leading-tight">
-            <h1 className="font-expanded text-[19px] font-bold tracking-[-0.01em] text-ink">Sliding Window</h1>
-            <p className="text-[13px] text-graphite">Go-Back-N and Selective Repeat under a lossy link</p>
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-primary-container bg-primary px-6 py-2.5 text-white">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-secondary">
+            <Icon name="window" size={20} />
+          </div>
+          <div>
+            <h1 className="font-display text-title-md leading-tight">Sliding Window</h1>
+            <p className="text-label-sm text-inverse-primary">Go-Back-N &amp; Selective Repeat under a lossy link</p>
           </div>
         </div>
-        <Tabs value={tab} onChange={setTab} />
+        <Tabs value={tab} onChange={show} />
+        <div className="hidden items-center gap-2 rounded-full border border-secondary bg-primary-container px-3 py-1.5 text-label-sm xl:flex">
+          <Icon name="screen" size={16} className="text-inverse-primary" />
+          Projector Lab
+        </div>
       </header>
 
+      {tab === 'simulate' && <Hero onCompare={() => show('compare')} />}
+
       {tab === 'concepts' ? (
-        <main className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+        <main className="flex-1 p-6">
           <ConceptsView onTry={tryScenario} />
         </main>
       ) : (
         <main
-          className={`grid min-h-0 flex-1 gap-x-5 gap-y-5 px-4 py-4 2xl:gap-x-6 2xl:px-5 ${
-            // 1024–1279 (older projectors): two columns, readouts under the apparatus.
-            // 1280–1535: three columns with slimmer rails. 1536+: the roomy layout.
+          className={`grid flex-1 items-start gap-5 p-5 ${
+            // 1024-1279 (older projectors): two columns, readouts under the stage.
+            // 1280-1535: three columns with slimmer rails. 1536+: the design's own widths.
             tab === 'analysis'
-              ? 'lg:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[17rem_minmax(0,1fr)]'
-              : 'lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_18.5rem] 2xl:grid-cols-[17rem_minmax(0,1fr)_23rem]'
+              ? 'lg:grid-cols-[17.25rem_minmax(0,1fr)]'
+              : 'lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)_18rem] 2xl:grid-cols-[17.25rem_minmax(0,1fr)_20rem]'
           }`}
         >
-          {leftRail}
+          <aside aria-label="Controls" className="flex flex-col gap-5 lg:max-xl:row-span-2">
+            <PresetsPanel config={config} onPick={(s) => setConfig((c) => ({ ...s.config, protocol: c.protocol }))} />
+            <ParamsPanel config={config} onChange={(k, v) => update(k, v)} swept={tab === 'analysis'} />
+          </aside>
 
           {tab === 'simulate' && snap && (
             <>
-              {/* Plates keep their natural height; on a short screen the column scrolls instead of squashing them. */}
-              <div className="flex min-w-0 flex-col gap-4 xl:overflow-y-auto [&>*]:shrink-0">
-                <Apparatus
-                  snap={snap}
-                  clock={sim.clock}
-                  config={config}
-                  {...view}
-                  heading={<ProtocolSwitch value={config.protocol} onChange={(p) => update('protocol', p)} />}
-                />
+              <div className="flex min-w-0 flex-col gap-4">
+                <ProtocolBar value={config.protocol} onChange={(p) => update('protocol', p)} />
+                <Apparatus snap={snap} clock={sim.clock} config={config} {...view} />
                 <SpaceTime snap={snap} clock={sim.clock} />
               </div>
-              <div className="flex min-h-0 flex-col gap-6 max-xl:h-[40rem] xl:overflow-y-auto xl:pr-1">
-                <div className="shrink-0">
-                  <Measurements snap={snap} config={config} />
-                </div>
-                <EventLog events={snap.events} tick={snap.time} className="min-h-[15rem]" />
-              </div>
+              <aside aria-label="Readouts" className="flex min-w-0 flex-col gap-5">
+                <Measurements snap={snap} config={config} />
+                <EventLog events={snap.events} tick={snap.time} />
+              </aside>
             </>
           )}
 
@@ -120,21 +124,5 @@ export default function App() {
 
       {live && <TransportDeck sim={sim} tick={tick} />}
     </div>
-  )
-}
-
-/**
- * The mark: a window bracket over a row of frames, drawn in the page's own
- * vocabulary (green acknowledged, blue in flight, grey waiting).
- */
-function Nameplate() {
-  return (
-    <svg width={34} height={34} viewBox="0 0 32 32" aria-hidden>
-      <rect x="1" y="11" width="6" height="10" rx="1.5" fill="#16a34a" />
-      <rect x="9.5" y="11" width="6" height="10" rx="1.5" fill="#2563eb" />
-      <rect x="17" y="11" width="6" height="10" rx="1.5" fill="#2563eb" />
-      <rect x="25.5" y="11" width="5.5" height="10" rx="1.5" fill="#cbd5e1" />
-      <rect x="7.8" y="7.3" width="17" height="17.4" rx="2.5" fill="none" stroke="#17202a" strokeWidth="2.4" />
-    </svg>
   )
 }

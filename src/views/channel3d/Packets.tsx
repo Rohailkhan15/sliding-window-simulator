@@ -17,7 +17,7 @@ export function Packet({ f, progress }: { f: Frame; progress: number }) {
   return (
     <group position={[laneX(f, progress), laneY(f), 0]}>
       <mesh geometry={isAck ? ackGeometry : dataGeometry} material={material} />
-      <Label text={isAck ? `ACK ${f.seq}` : String(f.seq)} height={isAck ? 0.3 : 0.5} color={f.isRetransmission && !isAck ? C.ink : '#fff'} />
+      <Label text={isAck ? `ACK ${f.seq}` : String(f.seq)} height={isAck ? 0.3 : 0.5} color="#fff" />
       {f.attempt > 1 && (
         <Label text={`×${f.attempt}`} height={0.3} color={C.retx} bg="#fff" border={C.retx} position={[size[0] / 2, size[1] / 2 + 0.12, 0]} />
       )}
