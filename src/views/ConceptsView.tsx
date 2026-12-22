@@ -48,6 +48,12 @@ const VIVA: [string, string][] = [
   ['Why is the SR window at most half the sequence numbers?', 'Otherwise the receiver could mistake an old resent packet for a new one.'],
 ]
 
+const MEMBERS: [string, string][] = [
+  ['Ishmal Khalid', 'F25607207'],
+  ['Muhammad Musa', 'F25607234'],
+  ['Rohail Khan Shinwari', 'F25607214'],
+]
+
 export function ConceptsView({ onTry }: ConceptsViewProps) {
   return (
     <article className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
@@ -110,6 +116,19 @@ export function ConceptsView({ onTry }: ConceptsViewProps) {
               </div>
             ))}
           </dl>
+        </Section>
+      </div>
+
+      <div className="lg:col-span-2">
+        <Section title="Group members">
+          <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
+            {MEMBERS.map(([name, roll]) => (
+              <li key={roll} className="flex flex-col">
+                <span className="font-semibold">{name}</span>
+                <span className="font-mono text-mono-md text-on-surface-variant">{roll}</span>
+              </li>
+            ))}
+          </ul>
         </Section>
       </div>
     </article>
