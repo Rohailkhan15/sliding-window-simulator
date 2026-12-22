@@ -70,8 +70,8 @@ Start on **Simulate**, scenario **Default**, protocol **Go-Back-N**, tick 0.
 
 ### Close (≈30 s)
 
-16. **Concepts** tab: show the contents list and the viva questions. *"Each section has a button that loads
-    the scenario that proves it."*
+16. **Concepts** tab: show the differences table and the viva questions. *"The buttons load
+    the scenario that proves each point."*
 
 ---
 
@@ -102,7 +102,7 @@ Every student is examined individually, so each should be able to cover all thre
 - **Visualisation and analysis:** Part E; efficiency vs utilisation; how the UI derives every frame from
   `(snapshot, clock)` so pause and step are exact.
 
-The Concepts tab's last section lists likely questions with short answers.
+The Concepts tab ends with four likely questions and short answers; SPEC §14 has the longer notes.
 
 ---
 

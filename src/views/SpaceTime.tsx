@@ -93,7 +93,7 @@ export function SpaceTime({ snap, clock }: SpaceTimeProps) {
   return (
     <Panel
       title="Space-time diagram"
-      hint="Time runs left to right. Dashed red lines ending in ✕ were destroyed; amber marks a retransmission and ⏰ an expired timer."
+      hint="Each line is one frame. ✕ is a loss, ⏰ a timeout."
     >
       <div className="flex rounded border border-outline-variant bg-surface-lowest p-3">
       {/* Pinned outside the scroller so the axis names survive a long run. */}

@@ -15,7 +15,6 @@ const PATHS = {
   layers: <path d="M12 3L2 9l10 6 10-6zM4.2 13.2L2 14.5l10 6 10-6-2.2-1.3L12 17.9z" />,
   tune: <path d="M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z" />,
   table: <path d="M3 4h18v16H3zm2 5v3h4V9zm6 0v3h8V9zm-6 5v4h4v-4zm6 0v4h8v-4z" fillRule="evenodd" />,
-  screen: <path d="M3 4h18v12h-8v2h3v2H8v-2h3v-2H3zm2 2v8h14V6z" fillRule="evenodd" />,
 } satisfies Record<string, ReactNode>
 
 export function Icon({ name, size = 18, className = '' }: { name: keyof typeof PATHS; size?: number; className?: string }) {

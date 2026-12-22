@@ -15,6 +15,9 @@ export const C = {
   // The two windows: teal belongs to the sender, navy to the receiver.
   sender: '#0b4654',
   receiver: '#1e3a5f',
+  // Light faces for the two endpoints, so timers and labels stay readable on them.
+  senderFace: '#9fd3e0',
+  receiverFace: '#b9c9ea',
   // Protocol identity as chart lines. The design's own pair (#0b4654 and
   // #1e3a5f) measures ΔE 4.9, indistinguishable on a projector, so GBN takes a
   // brighter teal of the same family here (ΔE 25, colour-blind safe).

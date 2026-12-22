@@ -13,7 +13,7 @@ export function Hero({ onCompare }: { onCompare: () => void }) {
             Sliding Window Protocol Lab
           </h2>
           <p className="text-body-lg text-pretty text-on-surface-variant">
-            Watch Go-Back-N and Selective Repeat deliver frames over a lossy link. Step tick by tick, or compare both live.
+            See how Go-Back-N and Selective Repeat recover lost packets.
           </p>
         </div>
         <button

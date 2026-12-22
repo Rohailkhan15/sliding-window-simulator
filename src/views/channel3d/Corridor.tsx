@@ -42,10 +42,10 @@ export function Node3D({ side, info, alarm = false }: NodeProps) {
   const x = side === 'sender' ? -NODE_X : NODE_X
   return (
     <group position={[x, 0, 0]}>
-      <mesh geometry={unitBox} material={alarm ? mat.nodeAlarm : mat.node} position={[0, FLOOR_Y + 1.5, 0]} scale={[2.2, 3, 2.6]}>
-        <Edges color={alarm ? C.retx : C.ink} lineWidth={alarm ? 3 : 1.5} />
+      <mesh geometry={unitBox} material={alarm ? mat.nodeAlarm : mat[side]} position={[0, FLOOR_Y + 1.5, 0]} scale={[2.2, 3, 2.6]}>
+        <Edges color={alarm ? C.retx : C[side]} lineWidth={alarm ? 4 : 3} />
       </mesh>
-      <Label text={side === 'sender' ? 'SENDER' : 'RECEIVER'} height={0.48} color={C.ink} position={[0, 3.55, 0]} onTop={false} />
+      <Label text={side === 'sender' ? 'SENDER' : 'RECEIVER'} height={0.48} color={C[side]} position={[0, 3.55, 0]} onTop={false} />
       <Label text={info} height={0.36} color="#fff" bg={alarm ? C.retx : C[side]} position={[0, 2.95, 0]} onTop={false} />
     </group>
   )

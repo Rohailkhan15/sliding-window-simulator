@@ -60,20 +60,17 @@ export function Measurements({ snap, config }: { snap: SimSnapshot; config: SimC
         <div className="h-2.5 overflow-hidden rounded-full bg-primary" aria-hidden>
           <motion.div className="h-full rounded-full bg-inverse-primary" initial={false} animate={{ width: `${eff * 100}%` }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }} />
         </div>
-        <p className="text-body-md">Useful packets delivered, divided by every DATA frame sent.</p>
+        <p className="text-body-md">Packets delivered ÷ data frames sent.</p>
       </section>
 
       <RailCard title="Measurements">
         <dl className="-my-2 flex flex-col divide-y divide-outline-variant">
-          <Row label="Delivered" value={`${s.delivered} of ${config.totalPackets}`} dot="bg-packet-ack" />
-          <Row label="DATA frames sent" value={String(s.dataSent)} dot="bg-packet-data" />
+          <Row label="Data frames sent" value={String(s.dataSent)} dot="bg-packet-data" />
           <Row label="Retransmissions" value={String(s.retransmissions)} dot="bg-packet-retransmit" />
           <Row label="Timeouts" value={String(s.timeouts)} />
-          <Row label="DATA lost" value={String(s.dataLost)} dot="bg-packet-lost" />
-          <Row label="ACKs lost" value={`${s.acksLost} of ${s.acksSent}`} />
-          <Row label="Intact frames discarded" value={String(s.discarded)} />
-          <Row label="Link utilisation" value={elapsed > 0 ? pct(utilisation(s, elapsed)) : '–'} note={`Long-run ceiling N/(1+2a) = ${pct(theory)}`} />
-          <Row label={s.finishTime !== null ? 'Finished at tick' : 'Elapsed ticks'} value={String(elapsed)} />
+          <Row label="Data lost" value={String(s.dataLost)} dot="bg-packet-lost" />
+          <Row label="Good frames discarded" value={String(s.discarded)} />
+          <Row label="Link utilisation" value={elapsed > 0 ? pct(utilisation(s, elapsed)) : '–'} note={`Ceiling N/(1+2a) = ${pct(theory)}`} />
         </dl>
       </RailCard>
     </>

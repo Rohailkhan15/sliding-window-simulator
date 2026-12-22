@@ -20,15 +20,22 @@ function packetMaterial(colour: string) {
   return new MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.28, roughness: 0.45, metalness: 0.05 })
 }
 
+function nodeMaterial(colour: string) {
+  // Deeper than the 2D faces because scene lighting washes colour out.
+  // Without self-light the face turned from the lamp goes muddy grey.
+  return new MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.45, roughness: 0.7 })
+}
+
 export const mat = {
   data: packetMaterial(C.data),
   retx: packetMaterial(C.retx),
   ack: packetMaterial(C.ack),
   lost: packetMaterial(C.lost),
-  floor: new MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.95 }),
+  floor: new MeshStandardMaterial({ color: '#c3e3ec', emissive: '#c3e3ec', emissiveIntensity: 0.35, roughness: 0.95 }),
   dataLane: new MeshStandardMaterial({ color: '#bfdbfe', emissive: '#93c5fd', emissiveIntensity: 0.25, roughness: 0.8 }),
   ackLane: new MeshStandardMaterial({ color: '#bbf7d0', emissive: '#86efac', emissiveIntensity: 0.25, roughness: 0.8 }),
-  arch: new MeshStandardMaterial({ color: '#94a3b8', roughness: 0.6, metalness: 0.2 }),
-  node: new MeshStandardMaterial({ color: '#f8fafc', roughness: 0.7 }),
+  arch: new MeshStandardMaterial({ color: '#7fa9b6', roughness: 0.6, metalness: 0.1 }),
+  sender: nodeMaterial('#4fb3c9'),
+  receiver: nodeMaterial('#6f93dc'),
   nodeAlarm: new MeshStandardMaterial({ color: '#fef3c7', emissive: '#f59e0b', emissiveIntensity: 0.35, roughness: 0.7 }),
 }

@@ -10,32 +10,14 @@ import { ViewToggles, type ChannelMode } from './ChannelPanel'
 import type { CameraPreset } from './channel3d/scene'
 import { EventLog } from './EventLog'
 
-/** Title and running totals, so each lane says how it is doing. */
+/** Just the name: the scoreboard beside the lanes holds every total. */
 function LaneHeading({ snap }: { snap: SimSnapshot }) {
-  const s = snap.stats
   const gbn = snap.protocol === 'GBN'
-  // A total takes its meaning colour only once there is something to count.
-  const totals: [string, number, string][] = [
-    ['sent', s.dataSent, ''],
-    ['resent', s.retransmissions, 'bg-packet-retransmit'],
-    ['binned', s.discarded, 'bg-packet-lost'],
-    ['delivered', s.delivered, 'bg-packet-ack'],
-  ]
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <h2 className={`flex items-center gap-2 font-display text-headline-md ${gbn ? 'text-primary' : 'text-secondary'}`}>
-        <span className={`h-3 w-3 rounded-full ${gbn ? 'bg-primary' : 'bg-secondary'}`} />
-        {PROTOCOL_NAME[snap.protocol]}
-      </h2>
-      <dl className="flex flex-wrap items-center gap-x-4 font-mono text-mono-sm text-on-surface-variant">
-        {totals.map(([k, v, mark]) => (
-          <div key={k} className="flex items-center gap-1">
-            <dt>{k}</dt>
-            <dd className={`rounded-sm px-1.5 py-0.5 text-[14px] font-bold ${v && mark ? `${mark} text-white` : 'text-on-surface'}`}>{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </header>
+    <h2 className={`flex items-center gap-2 font-display text-headline-md ${gbn ? 'text-primary' : 'text-secondary'}`}>
+      <span className={`h-3 w-3 rounded-full ${gbn ? 'bg-primary' : 'bg-secondary'}`} />
+      {PROTOCOL_NAME[snap.protocol]}
+    </h2>
   )
 }
 
@@ -63,18 +45,17 @@ function Scoreboard({ gbn, sr }: { gbn: SimSnapshot; sr: SimSnapshot }) {
   const eff = (s: SimSnapshot) => (s.stats.dataSent ? efficiency(s.stats) : null)
   const rows: Measure[] = [
     { label: 'Efficiency', gbn: eff(gbn), sr: eff(sr), better: 'higher', format: pct },
-    { label: 'DATA frames sent', gbn: gbn.stats.dataSent, sr: sr.stats.dataSent, better: 'lower' },
+    { label: 'Data frames sent', gbn: gbn.stats.dataSent, sr: sr.stats.dataSent, better: 'lower' },
     { label: 'Retransmissions', gbn: gbn.stats.retransmissions, sr: sr.stats.retransmissions, better: 'lower' },
     { label: 'Timeouts', gbn: gbn.stats.timeouts, sr: sr.stats.timeouts, better: 'lower' },
-    { label: 'Intact frames discarded', gbn: gbn.stats.discarded, sr: sr.stats.discarded, better: 'lower' },
-    { label: 'Delivered', gbn: gbn.stats.delivered, sr: sr.stats.delivered, better: 'higher' },
+    { label: 'Good frames discarded', gbn: gbn.stats.discarded, sr: sr.stats.discarded, better: 'lower' },
     { label: 'Finished at tick', gbn: gbn.stats.finishTime, sr: sr.stats.finishTime, better: 'lower' },
   ]
   return (
     <section className="flex flex-col gap-4 rounded-md border border-primary bg-primary-container p-5 text-white">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-headline-md">Scoreboard</h2>
-        <p className="text-body-md">Same seed, same clock. ✓ marks the better figure so far.</p>
+        <p className="text-body-md">✓ marks the better result.</p>
       </header>
       <div className="flex items-center justify-between border-b border-inverse-primary/40 pb-2 text-label-lg">
         <span>Go-Back-N</span>
@@ -126,7 +107,7 @@ function firstLosses(snap: SimSnapshot, clock: number): number[] {
  */
 function Fairness({ gbn, sr, clock }: { gbn: SimSnapshot; sr: SimSnapshot; clock: number }) {
   return (
-    <RailCard title="Same channel for both" note="Packets whose first transmission was destroyed. The seed decides, so both lists agree.">
+    <RailCard title="Same channel for both" note="Packets lost on their first try.">
       <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-body-md">
         {[gbn, sr].map((s) => {
           const lost = firstLosses(s, clock)
@@ -170,8 +151,7 @@ export function CompareView({ gbn, sr, clock, config, view }: CompareViewProps) 
       <div className="flex min-w-0 flex-col gap-4">
         <div className="card flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-3.5">
           <p className="min-w-[18rem] flex-1 text-body-md">
-            Both protocols on one clock and one loss schedule. Step to a timeout and watch Go-Back-N resend its whole window while Selective
-            Repeat resends a single packet.
+            Same clock, same losses. Watch what each protocol resends.
           </p>
           <ViewToggles {...view} />
         </div>

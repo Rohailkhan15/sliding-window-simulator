@@ -62,7 +62,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-primary-container bg-primary px-6 py-2.5 text-white">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-6 xl:grid xl:grid-cols-[1fr_auto_1fr] gap-y-2 border-b border-primary-container bg-primary px-6 py-2.5 text-white">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-secondary">
             <Icon name="window" size={20} />
@@ -73,10 +73,6 @@ export default function App() {
           </div>
         </div>
         <Tabs value={tab} onChange={show} />
-        <div className="hidden items-center gap-2 rounded-full border border-secondary bg-primary-container px-3 py-1.5 text-label-sm xl:flex">
-          <Icon name="screen" size={16} className="text-inverse-primary" />
-          Projector Lab
-        </div>
       </header>
 
       {tab === 'simulate' && <Hero onCompare={() => show('compare')} />}

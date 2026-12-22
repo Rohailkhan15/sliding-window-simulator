@@ -8,8 +8,8 @@ import type { CameraPreset } from './channel3d/scene'
 import { ReceiverRow, SenderRow } from './WindowStrips'
 
 const RULES: Record<Protocol, string> = {
-  GBN: 'One timer on the oldest unacknowledged packet. The receiver accepts only the next packet in order and discards the rest.',
-  SR: 'A timer per packet. The receiver buffers out-of-order packets inside its window and acknowledges each one individually.',
+  GBN: 'After a loss, resends the whole window.',
+  SR: 'After a loss, resends only the lost packet.',
 }
 
 /** Protocol choice, with the rule that choice puts in force stated beside it. */
@@ -32,7 +32,7 @@ export function ProtocolBar({ value, onChange }: { value: Protocol; onChange: (p
           </button>
         ))}
       </div>
-      <p className="min-w-[18rem] flex-1 text-body-md">{RULES[value]}</p>
+      <p className="min-w-[14rem] flex-1 text-body-md">{RULES[value]}</p>
     </div>
   )
 }
@@ -66,7 +66,6 @@ export function Apparatus({ snap, clock, config, mode, onMode, preset, onPreset,
   const compact = heading !== undefined
   const total = snap.sender.length
   const n = config.windowSize
-  const usable = Math.max(0, Math.min(snap.base + n, total) - snap.nextSeq)
   const row = `grid items-center gap-3 ${compact ? 'grid-cols-[5.5rem_minmax(0,1fr)]' : 'grid-cols-[7.5rem_minmax(0,1fr)]'}`
   const facts = 'font-mono text-mono-sm text-on-surface-variant'
 
@@ -81,7 +80,6 @@ export function Apparatus({ snap, clock, config, mode, onMode, preset, onPreset,
           <div className="flex flex-col">
             <span className="text-label-lg text-primary">Sender</span>
             <span className={facts}>base {snap.base}, next {snap.nextSeq}</span>
-            <span className={facts}>can send {usable}</span>
           </div>
         )}
         <SenderRow snap={snap} clock={clock} windowSize={n} timeout={config.timeout} compact={compact} />

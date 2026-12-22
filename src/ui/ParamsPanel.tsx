@@ -55,10 +55,7 @@ export function ParamsPanel({ config, onChange, swept = false }: ParamsPanelProp
       return f && <Fader key={k} field={f} value={config[k]} onChange={(v) => onChange(k, v)} tile={tile} />
     })
   return (
-    <RailCard
-      title="Parameters"
-      note={swept ? 'The charts sweep the loss rates themselves; adjust everything else here.' : 'Any change restarts from tick 0.'}
-    >
+    <RailCard title="Parameters" note={swept && 'The charts cover every loss rate.'}>
       <div className="flex flex-col gap-3">
         {!swept && faders(LOSS)}
         {faders(TUNING)}

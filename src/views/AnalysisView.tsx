@@ -43,14 +43,12 @@ export function AnalysisView({ config }: { config: SimConfig }) {
         <div className="max-w-3xl flex-1 basis-[28rem]">
           {p20 && (
             <h2 className="font-display text-headline-lg text-balance">
-              At 20% data loss Selective Repeat runs at {pct1(p20.srEfficiency)} efficiency and finishes by tick {ticks(p20.srTime)};{' '}
               {/* Non-breaking hyphens: the protocol name must never split across lines. */}
-              Go‑Back‑N manages {pct1(p20.gbnEfficiency)} and needs until tick {ticks(p20.gbnTime)}.
+              At 20% data loss, Selective Repeat is {pct1(p20.srEfficiency)} efficient; Go‑Back‑N is {pct1(p20.gbnEfficiency)}.
             </h2>
           )}
           <p className="mt-1.5 text-body-md">
-            Every point averages 6 complete runs (seeds {seed} to {seed + 505}) with N = {windowSize}, {totalPackets} packets, delay {propagationDelay} and
-            timeout {timeout}. Change those on the left and the charts recompute.
+            Each point is the average of 6 runs with the settings on the left.
           </p>
         </div>
         <button
@@ -102,7 +100,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
       <div className="grid items-stretch gap-5 xl:grid-cols-2">
         <LineChart
           title="Efficiency vs data loss"
-          takeaway="Both fall, but GBN falls faster: every loss costs it a whole window of resends."
+          takeaway="GBN falls faster because each loss resends a whole window."
           xs={xs}
           series={pair(dataSweep.map((p) => p.gbnEfficiency), dataSweep.map((p) => p.srEfficiency))}
           xFormat={pct}
@@ -113,7 +111,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
         />
         <LineChart
           title="Completion time vs data loss"
-          takeaway="SR's advantage in time grows with loss: GBN spends the link on frames the receiver discards."
+          takeaway="The more loss, the further SR pulls ahead."
           xs={xs}
           series={pair(dataSweep.map((p) => p.gbnTime), dataSweep.map((p) => p.srTime))}
           xFormat={pct}
@@ -123,7 +121,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
         />
         <LineChart
           title="Link utilisation vs data loss"
-          takeaway={`At 0% loss both sit just under the ceiling N/(1+2a) = ${pct1(theory)}; a short run loses a little to start-up and the tail. Busy is not useful: GBN stays busier while delivering less.`}
+          takeaway="Nearly the same for both: the window size decides it, not the protocol."
           xs={xs}
           series={pair(dataSweep.map((p) => p.gbnUtilisation), dataSweep.map((p) => p.srUtilisation))}
           xFormat={pct}
@@ -135,7 +133,7 @@ export function AnalysisView({ config }: { config: SimConfig }) {
         />
         <LineChart
           title="Efficiency vs ACK loss (no data loss)"
-          takeaway="Here GBN wins: a later cumulative ACK covers a lost one. SR's ACKs are individual, so each lost ACK means a timeout and a resend."
+          takeaway="Here GBN wins: a later ACK covers a lost one."
           xs={ackXs}
           series={pair(ackSweep.map((p) => p.gbnEfficiency), ackSweep.map((p) => p.srEfficiency))}
           xFormat={pct}

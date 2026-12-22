@@ -4,10 +4,10 @@
  */
 const ITEMS = [
   { label: 'Not yet sent', swatch: 'border border-packet-unsent bg-surface-lowest' },
-  { label: 'DATA in flight', swatch: 'bg-packet-data' },
-  { label: 'Retransmission', swatch: 'bg-packet-retransmit' },
-  { label: 'ACK, acknowledged, delivered', swatch: 'bg-packet-ack' },
-  { label: 'Buffered at receiver', swatch: 'border-2 border-dashed border-packet-data bg-surface-variant' },
+  { label: 'Data', swatch: 'bg-packet-data' },
+  { label: 'Resent', swatch: 'bg-packet-retransmit' },
+  { label: 'Acknowledged', swatch: 'bg-packet-ack' },
+  { label: 'Buffered', swatch: 'border-2 border-dashed border-packet-data bg-surface-variant' },
   { label: 'Lost or discarded', swatch: 'bg-packet-lost' },
 ]
 

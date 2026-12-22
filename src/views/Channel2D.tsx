@@ -67,18 +67,19 @@ function Wreck({ f, x, age }: { f: Frame; x: number; age: number }) {
 
 interface NodeProps {
   x: number
+  side: 'sender' | 'receiver'
   title: string
   lines: string[]
   flash?: boolean
 }
 
-function Node({ x, title, lines, flash }: NodeProps) {
+function Node({ x, side, title, lines, flash }: NodeProps) {
   return (
     <g transform={`translate(${x}, 24)`}>
-      <rect width={NODE_W} height={H - 48} rx={12} fill={flash ? '#fef3c7' : '#f8fafc'} stroke={flash ? C.retx : C.ink} strokeWidth={flash ? 4 : 2} />
+      <rect width={NODE_W} height={H - 48} rx={12} fill={flash ? '#fef3c7' : side === 'sender' ? C.senderFace : C.receiverFace} stroke={flash ? C.retx : C[side]} strokeWidth={flash ? 4 : 2.5} />
       <text x={NODE_W / 2} y={30} textAnchor="middle" fontSize={18} fontWeight={800} fill={C.ink}>{title}</text>
       {lines.filter(Boolean).map((l, i) => (
-        <text key={l} x={NODE_W / 2} y={60 + i * 22} textAnchor="middle" fontSize={14} fill={C.muted}>{l}</text>
+        <text key={l} x={NODE_W / 2} y={60 + i * 22} textAnchor="middle" fontSize={14} fill={C.ink}>{l}</text>
       ))}
     </g>
   )
@@ -116,12 +117,13 @@ export function Channel2D({ snap, clock }: Channel2DProps) {
         <text x={LANE_X1 - 30} y={ACK_Y + 50} textAnchor="end" fontSize={13} fill={C.muted} fontWeight={600}>← ACK</text>
 
         <Node
+          side="sender"
           x={0}
           title="Sender"
           flash={timeouts.length > 0}
           lines={[`base ${snap.base}`, `next ${snap.nextSeq}`, queued > 0 ? `queued ${queued}` : '']}
         />
-        <Node x={W - NODE_W} title="Receiver" lines={[`expects ${snap.rcvBase}`, `deliv. ${snap.stats.delivered}`]} />
+        <Node side="receiver" x={W - NODE_W} title="Receiver" lines={[`expects ${snap.rcvBase}`, `deliv. ${snap.stats.delivered}`]} />
 
         {visible.map(({ f, phase }) =>
           phase.kind === 'wreck' ? (

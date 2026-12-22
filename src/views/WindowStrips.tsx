@@ -95,6 +95,13 @@ const RECEIVER_CAPTION: Record<ReceiverSlot['state'], string> = {
   discarded: 'binned',
 }
 
+const NARROW_CAPTION: Record<ReceiverSlot['state'], string> = {
+  none: '',
+  delivered: '✓',
+  buffered: 'buf',
+  discarded: 'bin',
+}
+
 interface TimerBarProps {
   slot: SenderSlot
   clock: number
@@ -164,17 +171,11 @@ export function ReceiverRow({ snap, windowSize, compact = false }: Omit<StripPro
             <Cell className={receiverCellClass(r)} changeKey={r.state} compact={compact}>
               {r.seq}
             </Cell>
-            <span className={`truncate text-center text-[11px] font-semibold text-on-surface-variant ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>{
-              // On narrow cells the longest caption would be cut off; a tick says the same.
-              r.state === 'delivered' ? (
-                <>
-                  <span className="hidden @min-[3.25rem]:inline">delivered</span>
-                  <span className="@min-[3.25rem]:hidden" aria-label="delivered">✓</span>
-                </>
-              ) : (
-                RECEIVER_CAPTION[r.state]
-              )
-            }</span>
+            <span className={`truncate text-center text-[11px] font-semibold text-on-surface-variant ${compact ? 'h-4 leading-4' : 'h-5 leading-5'}`}>
+              {/* The full word is cut off on narrow cells, so those get a short form. */}
+              <span className="hidden @min-[3.25rem]:inline">{RECEIVER_CAPTION[r.state]}</span>
+              <span className="@min-[3.25rem]:hidden" aria-label={RECEIVER_CAPTION[r.state]}>{NARROW_CAPTION[r.state]}</span>
+            </span>
           </div>
         ))}
       </div>
